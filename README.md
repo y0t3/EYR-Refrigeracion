@@ -304,3 +304,10 @@ Las APK previas se firmaban con claves de depuración temporales. Para actualiza
 - Android v3.2, versionCode 24, instalación actualizable con firma permanente sobre v3.1.
 
 - Al finalizar la firma aparecen los botones **Ver PDF** y **Enviar copia**, para entregar inmediatamente el remito firmado sin volver al listado. La visita ofrece también un acceso directo **Remito y firma**, que precarga cliente, domicilio y descripción del trabajo.
+
+## v3.2.1 · Horario de firma en formato 24 horas (10/12/2026)
+
+- El comprobante de firma en pantalla y el PDF de remito firmado (ORIGINAL y DUPLICADO) muestran hora en **formato de 24 horas**, sin AM/PM: por ejemplo **10/12/2026, 19:05** y no **07:05** por la tarde.
+- Se conserva la zona horaria registrada junto con la firma para que la hora se vea igual incluso si el remito se abre en el otro teléfono tras sincronizar. No se alteran los instantes guardados ni las firmas existentes: los PDF históricos pueden regenerarse con el nuevo formato.
+- Nuevas pruebas automáticas verifican 07:05 por la mañana, 19:05 por la tarde y el horario en ambas copias del PDF.
+- Android **v3.2.1** (versionCode 25), actualizable sin desinstalar y con la misma firma permanente.

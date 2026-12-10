@@ -10,6 +10,16 @@ const statements={
   observaciones:'Recibido con observaciones'
 };
 const legal='Declaro haber recibido el servicio detallado en este remito, en la fecha indicada, con el estado de recepción seleccionado y las observaciones consignadas. Mi firma acredita esta recepción, sin renunciar a garantías ni otros derechos que correspondan.';
+function formatSignedTime(signature){
+ const stamp=new Date(signature?.signedAt||'');
+ if(!Number.isFinite(stamp.getTime()))return 'Fecha no disponible';
+ // Conservar la zona horaria donde se firmó, aunque el remito se abra en otro celular.
+ const options={day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'};
+ if(signature?.timeZone&&signature.timeZone!=='local')options.timeZone=signature.timeZone;
+ try{return new Intl.DateTimeFormat('es-AR',options).format(stamp);}
+ catch(e){delete options.timeZone;return new Intl.DateTimeFormat('es-AR',options).format(stamp);}
+}
+
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 function content(r){return {id:r.id,number:r.number,date:r.date,clientId:r.clientId||'',client:r.client||'',cuit:r.cuit||'',address:r.address||'',iva:r.iva||'',
  sourceQuoteId:r.sourceQuoteId||'',visitId:r.visitId||'',items:(r.items||[]).map(x=>({description:x.description||'',qty:Number(x.qty)||0,unit:Number(x.unit)||0}))};}
@@ -26,7 +36,7 @@ function render(){
  const body='<div class="eyr-sign"><div class="eyr-sign-head"><strong>Remito N.º '+String(r.number||0).padStart(4,'0')+'</strong><small>'+esc(r.client||'Cliente')+' · '+esc(r.date||'')+'</small></div>'+
  '<p class="eyr-sign-intro">Mostrale al cliente el trabajo entregado. Puede firmar como recibido, dejar observaciones o no firmar.</p>'+
  '<div class="eyr-sign-items">'+items+'</div>'+
- (s?'<div class="eyr-sign-verified"><strong>✓ Remito firmado</strong><div>'+esc(statements[s.condition]||'Recepción registrada')+'</div><div>Firmante: '+esc(s.signerName||'')+'</div><div>Fecha y hora: '+esc(new Date(s.signedAt).toLocaleString('es-AR'))+'</div>'+
+ (s?'<div class="eyr-sign-verified"><strong>✓ Remito firmado</strong><div>'+esc(statements[s.condition]||'Recepción registrada')+'</div><div>Firmante: '+esc(s.signerName||'')+'</div><div>Fecha y hora: '+esc(formatSignedTime(s))+'</div>'+
  (s.observations?'<div>Observaciones: '+esc(s.observations)+'</div>':'')+
  '<p>El contenido firmado quedó asentado. Para modificar los trabajos corresponde emitir otro remito.</p></div>':
  '<div class="field"><label>Nombre de quien recibe y firma</label><input id="eyr-sign-name" maxlength="100" autocomplete="name" placeholder="Nombre y apellido del cliente"></div>'+
@@ -128,5 +138,5 @@ function handle(action,el){
  return false;
 }
 function init(hooks){api=hooks;}
-window.EYRRemitoSignature={init,open,handle,signed,canEdit,content,equal,statements,legal};
+window.EYRRemitoSignature={init,open,handle,signed,canEdit,content,equal,statements,legal,formatSignedTime};
 })();

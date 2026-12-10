@@ -13,6 +13,16 @@ const amountValue=v=>{
 };
 const money=v=>'$'+new Intl.NumberFormat('es-AR',{minimumFractionDigits:0,maximumFractionDigits:2}).format(num(v));
 const date=v=>{const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:String(v||'')};
+function formatSignedTime(signature){
+ const stamp=new Date(signature?.signedAt||'');
+ if(!Number.isFinite(stamp.getTime()))return 'Fecha no disponible';
+ // Conservar la zona horaria donde se firmó, aunque el remito se abra en otro celular.
+ const options={day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'};
+ if(signature?.timeZone&&signature.timeZone!=='local')options.timeZone=signature.timeZone;
+ try{return new Intl.DateTimeFormat('es-AR',options).format(stamp);}
+ catch(e){delete options.timeZone;return new Intl.DateTimeFormat('es-AR',options).format(stamp);}
+}
+
 function latin(s){const rep={0x2018:39,0x2019:39,0x201c:34,0x201d:34,0x2013:45,0x2014:45,0x2022:149,0x2026:133,0x00a0:32,0x20ac:128};const b=[];for(const ch of String(s??'')){const n=ch.codePointAt(0);b.push(n<=255?n:(rep[n]??63))}return Uint8Array.from(b)}
 function concat(...xs){const out=new Uint8Array(xs.reduce((n,a)=>n+a.length,0));let i=0;for(const a of xs){out.set(a,i);i+=a.length}return out}
 function decode(s){const a=atob(s),o=new Uint8Array(a.length);for(let i=0;i<a.length;i++)o[i]=a.charCodeAt(i);return o}
@@ -108,7 +118,7 @@ function createRemitoPDF(remito,company){
      tx((sig.signerName||'').slice(0,42),xRight+9,y+108,9.2,true);
      const statuses={recibido:'Recibido sin revisión técnica',conforme:'Recibido conforme',observaciones:'Recibido con observaciones'};
      tx(statuses[sig.condition]||'Recepción registrada',xRight+9,y+125,8.2,true);
-     tx('Fecha/hora: '+new Date(sig.signedAt).toLocaleString('es-AR'),xRight+9,y+141,7.9,false,GRAY);
+     tx('Fecha/hora: '+formatSignedTime(sig),xRight+9,y+141,7.9,false,GRAY);
      if(sig.observations){
        tx('Observaciones:',xRight+9,y+154,7.9,true);
        const notes=wrap(sig.observations,7.5,leftW-20).slice(0,2);
