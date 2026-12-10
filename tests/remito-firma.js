@@ -27,8 +27,9 @@ const origin={
 };
 const db={remitos:[origin]};
 const signature=window.EYRRemitoSignature;
+const prints=[];
 const hooks={
- getDB:()=>db,saveDB:()=>{saved++},
+ getDB:()=>db,saveDB:()=>{saved++},printRemito:(r,action)=>prints.push(action),
  modal:(heading,content)=>{screen=content},closeModal:()=>{screen=''},
  toast:msg=>{toastMsg=msg},confirm:()=>true
 };
@@ -56,6 +57,10 @@ assert.equal(origin.signature.strokes.length,1);
 assert.equal(origin.signature.snapshot.items[0].unit,250000);
 assert(!signature.canEdit(origin));
 assert(screen.includes('Remito firmado'));
+assert(screen.includes('data-action="signature-view"'));
+assert(screen.includes('data-action="signature-share"'));
+signature.handle('signature-view');signature.handle('signature-share');
+assert.deepEqual(prints,['view','share']);
 const signatureBlob=JSON.stringify(origin.signature);
 assert(signatureBlob.length<8000,'Los trazos deben ser compactos para sincronización');
 const before=JSON.parse(JSON.stringify(origin.signature.snapshot));

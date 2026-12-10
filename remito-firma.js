@@ -37,7 +37,7 @@ function render(){
  (!s?'<button type="button" class="btn btn-small" data-action="signature-clear">↶ Borrar firma</button>':'')+'</div>'+
  (s?'':'<label class="eyr-sign-agreement"><input type="checkbox" id="eyr-sign-consent"><span>'+esc(legal)+'</span></label>')+
  '<div class="eyr-sign-note">Firma electrónica manuscrita en pantalla. No es una firma digital certificada. La fecha y hora corresponden al dispositivo. La constancia no reemplaza una factura ni certifica técnicamente el funcionamiento del equipo.</div>'+
- '<div class="form-actions">'+(s?'':'<button type="button" class="btn btn-primary" data-action="signature-confirm">✓ Confirmar y firmar remito</button>')+
+ '<div class="form-actions">'+(s?'<button type="button" class="btn btn-blue" data-action="signature-view">👁 Ver PDF</button><button type="button" class="btn btn-primary" data-action="signature-share">↗ Enviar copia</button>':'<button type="button" class="btn btn-primary" data-action="signature-confirm">✓ Confirmar y firmar remito</button>')+
  '<button type="button" class="btn" data-action="signature-close">Cerrar</button></div></div>';
  api.modal('✍️ Firma de recepción · EYR',body,true);
  attach(s?.strokes||[]);
@@ -120,6 +120,10 @@ function handle(action,el){
  if(action==='signature-open'){open(el?.dataset?.id);return true;}
  if(action==='signature-clear'){clear();return true;}
  if(action==='signature-confirm'){save();return true;}
+ if(action==='signature-view'||action==='signature-share'){
+  const r=read();if(r&&signed(r))api.printRemito?.(r,action==='signature-view'?'view':'share');
+  return true;
+ }
  if(action==='signature-close'){current=null;strokes=[];api.closeModal();return true;}
  return false;
 }

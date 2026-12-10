@@ -690,7 +690,7 @@ function setupDoublePhoto(){
 }
 function setupSignature(){
  window.EYRRemitoSignature?.init({
-  getDB:()=>db,saveDB:save,modal,closeModal,toast,confirm:message=>confirm(message)
+  getDB:()=>db,saveDB:save,modal,closeModal,toast,confirm:message=>confirm(message),printRemito
  });
 }
 function setupFormalReports(){

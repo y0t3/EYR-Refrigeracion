@@ -302,3 +302,5 @@ Las APK previas se firmaban con claves de depuración temporales. Para actualiza
 - Después de firmar, la interfaz bloquea **Editar** y **Eliminar** el remito. Para corregir o modificar trabajos, se duplica como documento nuevo **sin copiar la firma**. Una firma electrónica sencilla no vuelve un archivo imposible de manipular fuera de la app; conservar PDF enviado y respaldos sigue siendo importante.
 - La firma es absolutamente **opcional**. Si el cliente no quiere firmar o no está presente, el remito sin firma y sus casilleros imprimibles siguen funcionando como antes.
 - Android v3.2, versionCode 24, instalación actualizable con firma permanente sobre v3.1.
+
+- Al finalizar la firma aparecen los botones **Ver PDF** y **Enviar copia**, para entregar inmediatamente el remito firmado sin volver al listado. La visita ofrece también un acceso directo **Remito y firma**, que precarga cliente, domicilio y descripción del trabajo.
