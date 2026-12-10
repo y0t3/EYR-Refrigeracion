@@ -201,3 +201,15 @@
  .eyr-q-assistant-stages>b{grid-column:auto}
  .eyr-q-assistant .field.full{grid-column:auto}
 }
+
+/* v3.4.1 · Asistente: una explicación común y un botón, sin opciones técnicas. */
+.eyr-q-assistant{gap:12px}
+.eyr-q-assistant .field textarea#assist-notes{min-height:140px;line-height:1.65;font-size:15px;padding:13px}
+.eyr-q-assistant .field>small{display:block;font-size:12px;color:#b7d9ec;margin-top:8px;line-height:1.5}
+.eyr-q-assistant .field>label{font-size:14px;font-weight:800;color:#dcf6ff}
+.eyr-q-assistant-title p{font-size:13px}
+.eyr-q-assist-generate{font-size:15px;font-weight:800}
+@media(max-width:600px){
+ .eyr-q-assistant .field textarea#assist-notes{min-height:150px}
+ .eyr-q-assistant{padding:13px 12px}
+}

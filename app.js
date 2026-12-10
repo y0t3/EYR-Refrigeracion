@@ -888,10 +888,16 @@ function handleAction(b,event){const a=b.dataset.action,id=b.dataset.id;
   if(draft?.mode!=='formal')return;
   const result=window.EYRQuoteAssist?.suggest(draft);
   if(!result?.ok){toast(result?.error||'Completá las indicaciones del asistente.');return;}
-  if((String(draft.title||'').trim()||(draft.tasks||[]).some(t=>String(t||'').trim()))&&!confirm('¿Reemplazar el nombre y el alcance actuales con el nuevo borrador? Los precios no se modificarán.'))return;
+  const oldDraft=draft.quoteAssistant?.lastGenerated;
+  const titleWasEdited=String(draft.title||'').trim()&&String(draft.title||'').trim()!==String(oldDraft?.title||'').trim();
+  const existingTasks=(draft.tasks||[]).map(t=>String(t||'').trim()).filter(Boolean);
+  const tasksWereEdited=existingTasks.length&&JSON.stringify(existingTasks)!==JSON.stringify(oldDraft?.tasks||[]);
+  if((titleWasEdited||tasksWereEdited)&&!confirm('¿Reemplazar el texto que ya escribiste con la nueva propuesta? Los precios no se modificarán.'))return;
   draft.title=result.title;draft.tasks=result.tasks;
   if(result.items)draft.items=result.items;
-  render();toast('Borrador generado. Revisá el texto y completá los importes.');return;
+  draft.quoteAssistant={...(draft.quoteAssistant||{}),lastGenerated:{title:result.title,tasks:result.tasks}};
+  render();document.querySelector('.eyr-q-generated')?.scrollIntoView?.({behavior:'smooth',block:'start'});
+  toast('Texto mejorado. Revisalo y agregá los importes.');return;
  }
  if(a==='set-mode'){
   grabDraft();const target=b.dataset.mode;

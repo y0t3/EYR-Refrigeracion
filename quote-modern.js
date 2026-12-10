@@ -66,8 +66,8 @@ function render(q,env){
     (global?'<h3>2. Trabajos incluidos</h3><p class="eyr-q-help">Describí cada trabajo sin ponerle un importe individual.</p>'+tasks(q)+
     '<div class="eyr-q-global-price">'+env.field('globalPrice','Precio global ($)',money(q.globalPrice||0),'full','text','inputmode="decimal" data-money="1" autocomplete="off"')+'</div>':
     '<h3>2. Trabajos y precios</h3><p class="eyr-q-help">Cada trabajo aparece una sola vez junto a su importe.</p>'+economic):
-  '<h3>2. Servicio y alcance</h3>'+(window.EYRQuoteAssist?.form(q)||'')+
-  '<div class="eyr-q-generated"><h4>Borrador editable</h4><p>Revisá y corregí el texto propuesto antes de generar el PDF.</p>'+
+  '<h3>2. Descripción del servicio</h3>'+(window.EYRQuoteAssist?.form(q)||'')+
+  '<div class="eyr-q-generated"><h4>Texto para el presupuesto</h4><p>Así aparecerá en el documento. Si querés, podés corregirlo.</p>'+
   env.field('title','Nombre del servicio',q.title||'','full','text','placeholder="Ej.: Reemplazo de burletes en heladeras comerciales"')+
   '<p class="eyr-q-help">Alcance de los trabajos</p>'+tasks(q)+'</div>'+
   '<h3 class="eyr-q-subheading">3. Resumen económico</h3><p class="eyr-q-help">Ingresá importes. El asistente no asigna precios.</p>'+economic)+
