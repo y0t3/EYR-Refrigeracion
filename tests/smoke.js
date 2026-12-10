@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const code=fs.readFileSync('app.js','utf8').replace(/\}\)\(\);\s*$/,
-  'window.__SMOKE={db,render,home,clients,clientCard,clientHistory,clientEquipments,visitModal,whatsappNumber,openQuote,visitDetail,equipmentDetail,moneyValue,moneyDisplay,formatLiveMoney,quoteTotal,remitoTotal,quoteForm,quotePreview,remitoPreview,remitoCard};})();');
+  'window.__SMOKE={db,render,home,clients,clientCard,clientHistory,clientEquipments,visitModal,visitWorkspace,whatsappNumber,openQuote,visitDetail,equipmentDetail,moneyValue,moneyDisplay,formatLiveMoney,quoteTotal,remitoTotal,quoteForm,quotePreview,remitoPreview,remitoCard};})();');
 assert(code.includes('window.__SMOKE='),'No se pudo cargar la app para prueba');
 const nodes={'#view':{innerHTML:''},'#modal-root':{innerHTML:''},'#toast':{textContent:'',classList:{add(){},remove(){}}}};
 const window={addEventListener(){},EYRAndroid:null,EYR_CATALOG_BASE:{models:[]}};
@@ -12,6 +12,8 @@ const navigator={userAgent:'EYR-TEST'};
 const location={protocol:'file:'};
 const localStorage={getItem:()=>null,setItem(){}};
 // Cargar primero la nueva pantalla y el motor de búsqueda de etiquetas.
+const modernQuote=fs.readFileSync('quote-modern.js','utf8');
+new Function('window','document',modernQuote)(window,document);
 const signer=fs.readFileSync('remito-firma.js','utf8');
 new Function('window','document',signer)(window,document);
 const scanner=fs.readFileSync('label-scan.js','utf8');
@@ -67,7 +69,7 @@ console.log('OK: identificación por foto, catálogo y presupuesto');
 app.db.visits.push({id:'visit-smoke',client:'Cliente de prueba',clientId:'test-1',equipmentId:'eq-1',
  date:'2026-11-12',time:'12:00',description:'Prueba de informe y fotos',status:'realizada'});
 app.visitDetail('visit-smoke');
-assert(nodes['#modal-root'].innerHTML.includes('work-open-report'),'No aparece Informe en Visita');
+assert(nodes['#view'].innerHTML.includes('work-open-report'),'La pantalla de visita debe tener Fotos e informe');
 app.equipmentDetail('eq-1');
 assert(nodes['#modal-root'].innerHTML.includes('work-qr-open'),'No aparece QR en Equipo');
 window.EYRWorkshop.openReport('visit-smoke');
@@ -177,7 +179,7 @@ console.log('OK: detalle y total en pesos argentinos, vista previa y remitos');
 
 assert(app.home().includes('data-action="formal-open"'),'Falta acceso al informe formal desde Inicio');
 app.visitDetail('visit-smoke');
-assert(nodes['#modal-root'].innerHTML.includes('Informe técnico formal'),'Falta el informe formal desde la visita');
+assert(nodes['#view'].innerHTML.includes('Informe técnico'),'Falta el informe formal desde la pantalla de visita');
 window.EYRFormalReport.open('visit-smoke');
 assert(nodes['#modal-root'].innerHTML.includes('Detectar componentes'),'No inicia el asistente formal');
 assert(nodes['#modal-root'].innerHTML.includes('TEST-001'),'No precarga el modelo de la visita');
@@ -191,7 +193,7 @@ assert(window.EYRFormalReport.generate(baseFormal).conclusion.includes('no repar
 console.log('OK: formulario y redacción técnica formal sin falsas atribuciones');
 
 app.visitDetail('visit-smoke');
-assert(nodes['#modal-root'].innerHTML.includes('remito-from-visit'),'La visita debe ofrecer crear remito de domicilio');
+assert(nodes['#view'].innerHTML.includes('remito-from-visit'),'La visita debe ofrecer crear remito de domicilio');
 app.db.remitos.push({id:'r-signed',number:99,date:'2026-12-10',client:'Cliente prueba',items:[{description:'Instalación',qty:1,unit:250000}],
  signature:{signedAt:'2026-12-10T18:30:00Z',signerName:'Cliente prueba',strokes:[[[0.1,0.1],[0.5,0.5]]],condition:'recibido'}});
 assert(app.remitoCard(app.db.remitos[0]).includes('signature-open'),'Remito firmado debe mostrar ver firma');
@@ -199,3 +201,14 @@ assert(!app.remitoCard(app.db.remitos[0]).includes('data-action="edit-remito"'),
 assert(!app.remitoCard(app.db.remitos[0]).includes('data-action="delete-remito"'),'No eliminar remito firmado');
 assert(app.remitoCard(app.db.remitos[0]).includes('duplicate-remito'),'Se puede duplicar para crear otro sin copiar firma');
 console.log('OK: remito desde visita, firma opcional y bloqueo de documento firmado');
+
+assert(app.home().includes('Próximas visitas'),'Inicio debe priorizar las visitas');
+assert(app.home().includes('eyr-home-tools'),'Las herramientas técnicas deben estar accesibles sin tarjetas repetidas');
+assert(app.visitWorkspace('visit-smoke').includes('quote-from-visit'),'Visita debe dar acceso a presupuesto');
+assert(app.visitWorkspace('visit-smoke').includes('remito-from-visit'),'Visita debe dar acceso a remito');
+assert(app.visitWorkspace('visit-smoke').includes('work-open-report'),'Visita debe dar acceso a fotos');
+assert(app.visitWorkspace('visit-smoke').includes('formal-open'),'Visita debe dar acceso a informe');
+app.openQuote?.();
+assert(nodes['#view'].innerHTML.includes('Simple · Hogar'),'Nuevos presupuestos deben abrir en modo simple');
+assert(!nodes['#view'].innerHTML.includes('Por rubros'),'No usar rubros en nuevos presupuestos');
+console.log('OK: UX v3.3, visita completa y presupuesto simple');

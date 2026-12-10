@@ -1,0 +1,158 @@
+/* EYR v3.3 · UX móvil y presupuestos directos. Última hoja para priorizarla. */
+@media(max-width:820px){
+  .bottom-nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;overflow:visible!important;
+    justify-content:stretch!important;max-width:100vw;left:0;right:0;min-width:0;
+    height:calc(67px + env(safe-area-inset-bottom));padding:3px 4px env(safe-area-inset-bottom);
+    box-sizing:border-box;z-index:15}
+  .bottom-nav button{width:100%!important;min-width:0!important;max-width:100%;flex:initial!important;
+    padding:5px 1px;white-space:normal;font-size:10px;line-height:1.25;gap:4px;overflow:hidden}
+  .bottom-nav button span{font-size:24px;line-height:1}
+  .page{padding-bottom:calc(94px + env(safe-area-inset-bottom));max-width:100%;min-width:0}
+  .modal-backdrop{padding:7px;align-items:flex-start}
+  .modal{max-width:100%;max-height:calc(100dvh - 15px);width:100%;padding:17px;overscroll-behavior:contain}
+  .modal-head h2{font-size:18px}
+}
+.eyr-home-greeting{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin:14px 0 16px}
+.eyr-home-greeting h1{font-size:clamp(19px,4vw,28px);margin:0 0 4px;color:#eefaff}
+.eyr-home-greeting p{font-size:13px;color:#b4d8ef;margin:0}
+.eyr-compact-banner{max-height:170px;overflow:hidden}
+.eyr-compact-banner picture,.eyr-compact-banner img{width:100%;height:170px!important;display:block;object-fit:cover;object-position:center 47%}
+.eyr-quick-compact{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:8px 0 20px}
+.eyr-quick-compact button{border:1px solid rgba(62,190,242,.75);border-radius:12px;background:linear-gradient(130deg,#08446b,#071e3a);
+ padding:12px 7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#effaff;
+ font:inherit;font-size:12px;font-weight:800;min-width:0;min-height:79px;cursor:pointer;box-shadow:inset 0 1px 0 #48c8ff24}
+.eyr-quick-compact button span{font-size:27px;line-height:1}
+.eyr-home-visits{margin-bottom:14px}
+.eyr-home-visits .panel-head h2,.eyr-home-recent .panel-head h2{font-size:17px;line-height:1.3}
+.eyr-home-visits h2 small{color:#87dafa;font-size:11px;font-weight:600;margin-left:4px}
+.eyr-home-visit-list{display:flex;flex-direction:column;gap:8px}
+.eyr-home-visit{width:100%;text-align:left;display:flex;flex-direction:column;gap:4px;border-radius:12px;
+ border:1px solid rgba(55,155,207,.55);background:#081f39;color:#effaff;padding:11px 13px;cursor:pointer;min-width:0}
+.eyr-home-visit:active,.eyr-home-recent-row:active{background:#103c5d}
+.eyr-home-visit-date{font-size:11px;color:#8ddcff}
+.eyr-home-visit-name{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:800;line-height:1.35}
+.eyr-home-visit-name b{font-size:23px;line-height:.7;color:#5bdbff}
+.eyr-home-visit-job{font-size:12px;color:#bcd9ec;overflow-wrap:anywhere}
+.eyr-home-empty{font-size:13px;color:#bcd5e5}
+.eyr-home-tools,.eyr-visit-tech,.eyr-q-optional{border:1px solid rgba(68,151,200,.58);border-radius:13px;background:#071e38;margin:15px 0;padding:0 12px}
+.eyr-home-tools>summary,.eyr-visit-tech>summary,.eyr-q-optional>summary{cursor:pointer;list-style:none;padding:15px 3px;
+ font-size:14px;font-weight:750;color:#e7faff;display:flex;gap:7px;align-items:center;justify-content:space-between}
+.eyr-home-tools>summary::after,.eyr-visit-tech>summary::after,.eyr-q-optional>summary::after{content:'⌄';color:#55d8fa;font-size:18px}
+.eyr-home-tools[open]>summary::after,.eyr-visit-tech[open]>summary::after,.eyr-q-optional[open]>summary::after{content:'⌃'}
+.eyr-home-tools>summary>span{font-size:11px;line-height:1.35;color:#a8d2e8;font-weight:450}
+.eyr-home-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0 0 13px}
+.eyr-home-tool-grid button{background:#082c4a;border:1px solid rgba(70,161,212,.58);border-radius:10px;color:#dbf5ff;
+ padding:12px 8px;min-height:53px;font:inherit;font-weight:650;font-size:12px;text-align:center;cursor:pointer}
+.eyr-home-recent{margin:15px 0}
+.eyr-home-recent-row{width:100%;border:1px solid rgba(45,144,190,.43);border-radius:10px;
+ background:#081e35;color:#ebfbff;padding:11px 12px;display:flex;justify-content:space-between;align-items:center;gap:12px;
+ text-align:left;font:inherit;cursor:pointer;margin-bottom:7px}
+.eyr-home-recent-row>span{font-size:13px;font-weight:700;min-width:0;flex:1}
+.eyr-home-recent-row small{display:block;color:#acd2e5;font-size:11px;font-weight:400;line-height:1.4;margin-top:3px}
+.eyr-home-recent-row strong{font-size:13px;white-space:nowrap;color:#abebff}
+.eyr-more-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.eyr-more-menu button{display:flex;align-items:flex-start;gap:9px;border:1px solid rgba(70,158,212,.56);border-radius:12px;background:#08213e;
+ color:#e6f9ff;font-size:19px;padding:13px 10px;min-height:83px;cursor:pointer;text-align:left}
+.eyr-more-menu button span{display:block;font-weight:780;font-size:12px;line-height:1.4}
+.eyr-more-menu small{display:block;color:#a3cbe0;font-weight:450;font-size:10px;margin-top:4px}
+.eyr-visit-workspace{display:flex;flex-direction:column;gap:15px}
+.eyr-workspace-top{display:flex;justify-content:space-between;align-items:center;gap:9px}
+.eyr-visit-heading{padding:16px;border:1px solid #299cde;border-radius:15px;background:linear-gradient(135deg,#092f50,#061a36)}
+.eyr-visit-heading h1{font-size:24px;line-height:1.3;margin:0 0 9px;color:white;overflow-wrap:anywhere}
+.eyr-visit-heading p{font-size:13px;color:#c0e6f6;margin:5px 0;overflow-wrap:anywhere}
+.eyr-visit-contact{display:flex;flex-wrap:wrap;gap:8px}
+.eyr-visit-contact .btn{flex:1 1 138px;min-width:0;white-space:normal;min-height:43px}
+.eyr-visit-actions{border:1px solid rgba(66,175,224,.5);border-radius:14px;padding:13px;background:#071e35}
+.eyr-visit-actions h2,.eyr-visit-details h2,.eyr-visit-documents h2{font-size:17px;color:#d7f6ff;margin:0 0 12px}
+.eyr-visit-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.eyr-visit-action-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:100px;
+ border:1px solid rgba(64,149,196,.66);border-radius:12px;background:#092946;color:#e8f9ff;
+ padding:13px 11px;font:inherit;cursor:pointer;min-width:0;text-align:left}
+.eyr-visit-action-grid button.primary{background:linear-gradient(135deg,#0a4f7c,#07345d);border-color:#32b9ed}
+.eyr-visit-action-grid b{font-size:23px;line-height:1.1}
+.eyr-visit-action-grid strong{font-size:14px;color:#e4f9ff}
+.eyr-visit-action-grid small{font-size:11px;line-height:1.4;color:#b4d9ea}
+.eyr-visit-details p,.eyr-visit-documents p{font-size:13px;color:#c4e2f2;overflow-wrap:anywhere;line-height:1.6}
+.eyr-visit-section-title{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px}
+.eyr-visit-section-title small{color:#9ff2cc}
+.eyr-visit-equipment{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px;
+ background:#07243c;border-radius:10px;border:1px solid rgba(64,134,177,.48);margin:9px 0}
+.eyr-visit-equipment span{font-size:13px;font-weight:700}
+.eyr-visit-details details{border-top:1px solid #32618b;margin-top:12px;padding-top:10px}
+.eyr-visit-details summary{cursor:pointer;color:#b9e8fa;font-size:13px}
+.eyr-visit-notes{white-space:pre-wrap}
+.eyr-visit-documents{display:flex;flex-direction:column;gap:9px}
+.eyr-visit-doc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#082640;border:1px solid rgba(50,135,187,.5);
+ padding:11px;border-radius:9px}
+.eyr-visit-doc>span{flex:1 1 130px;font-size:13px;font-weight:750;min-width:0}
+.eyr-visit-doc small{display:block;font-size:11px;color:#a9d3e9;font-weight:450;margin-top:4px}
+.eyr-visit-doc .btn{flex:0 1 auto}
+.eyr-quote-modern{max-width:980px;margin:auto;min-width:0}
+.eyr-quote-modern>form.panel{min-width:0}
+.eyr-q-mode{border:1px solid rgba(60,161,221,.65);background:#071f3a;border-radius:13px;padding:13px;margin-bottom:20px}
+.eyr-q-mode>span{display:block;font-size:13px;font-weight:750;color:#bee8fb;margin-bottom:9px}
+.eyr-q-mode p{font-size:12px;line-height:1.45;color:#b6d6e8;margin:9px 0 0}
+.eyr-q-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.eyr-q-switch button{font:inherit;font-size:13px;font-weight:750;line-height:1.25;
+ border:1px solid rgba(88,166,206,.48);border-radius:10px;background:#0b2843;color:#bcdbee;padding:12px 8px;min-width:0;cursor:pointer}
+.eyr-q-switch button.active{border-color:#36c8ff;background:linear-gradient(115deg,#087ccb,#00a9e1);color:#fff;box-shadow:0 0 15px #009eff50}
+.eyr-q-section{border-bottom:1px solid rgba(58,137,190,.5);margin-bottom:16px;padding-bottom:15px;min-width:0}
+.eyr-q-section h3{font-size:16px;color:#ddf5ff;margin:0 0 12px}
+.eyr-q-section .form-grid{min-width:0}
+.eyr-q-number{display:block;padding:12px;border:1px solid rgba(74,146,190,.4);border-radius:9px;background:#0a2744;color:#cbf3ff;font-size:14px}
+.eyr-q-optional{margin:13px 0 0;padding:0 10px}
+.eyr-q-optional>summary{font-size:12px;line-height:1.4;gap:8px}
+.eyr-q-optional summary small{font-size:10px;color:#9cc9df;margin-left:auto}
+.eyr-q-optional .form-grid{padding-bottom:14px}
+.eyr-q-help{font-size:12px;color:#b7d6e9;margin:0 0 14px;line-height:1.5}
+.eyr-q-scope-list{display:flex;flex-direction:column;gap:9px;margin-bottom:10px}
+.eyr-q-items{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.eyr-q-row{display:grid;grid-template-columns:1.3fr 1fr auto;gap:9px;background:#081d36;border:1px solid rgba(68,149,197,.55);border-radius:11px;padding:11px;min-width:0}
+.eyr-q-row .eyr-q-description{grid-column:1/-1}
+.eyr-q-row label{display:block;font-size:11px;color:#b5d8ed;margin-bottom:4px;font-weight:650}
+.eyr-q-row input{width:100%;min-width:0;max-width:100%;font:inherit;font-size:14px;padding:11px;
+ background:#071b34;color:#e9fbff;border-radius:9px;border:1px solid #397daf}
+.eyr-q-row .eyr-q-count{min-width:0}
+.eyr-q-row .eyr-q-price{min-width:0}
+.eyr-q-row .eyr-q-remove{align-self:end;min-height:43px;min-width:39px;font-size:20px}
+.eyr-q-template{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0}
+.eyr-q-template select{flex:1 1 160px;min-width:0;max-width:100%}
+.eyr-q-template .btn{flex:0 0 auto}
+.eyr-q-total{margin:12px 0 0}
+.eyr-q-actions .btn{flex:1 1 155px;white-space:normal;min-height:46px}
+.eyr-q-subheading{padding-top:10px;border-top:1px solid rgba(50,130,180,.38);margin-top:18px!important}
+.eyr-q-preview-table{width:100%;border-collapse:collapse;margin:12px 0;table-layout:fixed;font-size:12px}
+.eyr-q-preview-table th,.eyr-q-preview-table td{padding:10px 8px;border:1px solid #d5e0e6;color:#22394a;vertical-align:top;overflow-wrap:anywhere}
+.eyr-q-preview-table th{background:#eef4f8;font-weight:800}
+.eyr-q-preview-table th:first-child,.eyr-q-preview-table td:first-child{width:42px;text-align:center}
+.eyr-q-preview-table th:last-child,.eyr-q-preview-table td:last-child{width:112px;text-align:right;white-space:nowrap}
+.eyr-q-preview h3{margin-top:24px}
+@media(max-width:600px){
+ .eyr-compact-banner{max-height:135px}
+ .eyr-compact-banner picture,.eyr-compact-banner img{height:135px!important}
+ .eyr-home-greeting .btn{flex:1 1 100%;min-height:44px}
+ .eyr-quick-compact{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .eyr-quick-compact button{min-height:71px;flex-direction:row;gap:10px;font-size:13px}
+ .eyr-quick-compact button span{font-size:23px}
+ .eyr-home-tools>summary>span{display:none}
+ .eyr-more-menu{grid-template-columns:1fr}
+ .eyr-more-menu button{min-height:62px}
+ .eyr-q-row{grid-template-columns:minmax(60px,.65fr) minmax(0,1fr) 42px}
+ .eyr-q-template .btn{flex:1 1 100%}
+ .eyr-q-preview-table{font-size:10.5px}
+ .eyr-q-preview-table th,.eyr-q-preview-table td{padding:7px 5px}
+ .eyr-q-preview-table th:first-child,.eyr-q-preview-table td:first-child{width:30px}
+ .eyr-q-preview-table th:last-child,.eyr-q-preview-table td:last-child{width:89px}
+ .eyr-quote-modern>.panel{padding:12px}
+ .eyr-quote-modern .form-grid{grid-template-columns:1fr}
+ .eyr-quote-modern .field.full{grid-column:auto}
+}
+@media(prefers-reduced-motion:reduce){.eyr-quote-modern *,.eyr-visit-workspace *{scroll-behavior:auto;transition:none!important}}
+
+.eyr-q-migration{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:11px;margin-bottom:16px;
+ padding:13px 14px;border:1px solid rgba(72,166,219,.61);border-radius:12px;background:#072d48;color:#e9faff}
+.eyr-q-migration>div{flex:1 1 190px}
+.eyr-q-migration strong{font-size:13px}
+.eyr-q-migration p{font-size:12px;color:#b7d9ec;margin:5px 0 0;line-height:1.5}
+.eyr-q-migration .btn{white-space:normal;flex:0 1 190px;min-height:45px}
+@media(max-width:600px){.eyr-q-migration .btn{flex:1 1 100%}}

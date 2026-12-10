@@ -47,19 +47,51 @@ function pdfQuote(q,company,total){
  function totalBox(label,val){ensure(51);fillrect(M,y,R-M,44,C.pale);fillrect(M,y,4,44,C.orange);tx(label,M+16,y+27,11,true,C.ink);tx(money(val),R-13,y+27,15,true,C.blue,'right');y+=54}
  function tableRow(label,val,bold=false){const rows=splitLines(label,9.2,365,bold);const h=Math.max(24,rows.length*13+10);ensure(h);fillrect(M,y,R-M,h,bold?C.pale:[1,1,1]);rows.forEach((s,i)=>tx(s,M+8,y+16+i*13,9.2,bold));tx(money(val),R-9,y+16,9.4,bold,C.ink,'right');line(M,y+h,R,y+h,C.line,.55);y+=h}
  function smallLabel(key,val){if(!val)return;ensure(17);tx(key+':',M,y,9.4,true);tx(val,M+Math.min(110,measure(key+':',9.4,true)+8),y,9.4);y+=18}
+ function simpleHeader(){
+   ensure(31);fillrect(M,y,R-M,29,C.pale);
+   tx('Ítem',M+12,y+19,9.6,true,C.ink);
+   tx('Descripción',M+58,y+19,9.6,true,C.ink);
+   tx('Importe',R-9,y+19,9.6,true,C.ink,'right');
+   line(M,y+29,R,y+29,C.line,.7);y+=29;
+ }
+ function simpleRow(index,row){
+   const count=Number(row.qty)||1;
+   const description=String(row.description||'')+(count!==1?' × '+count:'');
+   const lines=splitLines(description,9.5,R-M-167);
+   const h=Math.max(31,lines.length*13+14);
+   if(y+h>MAX_Y){newPage();simpleHeader();}
+   tx(String(index),M+19,y+18,9.4,false,C.ink,'center');
+   lines.forEach((lineText,i)=>tx(lineText,M+58,y+18+i*13,9.5,false,C.ink));
+   tx(money(amountValue(row.unit)*count),R-9,y+18,9.5,true,C.ink,'right');
+   line(M,y+h,R,y+h,C.line,.65);y+=h;
+ }
+
  newPage();smallLabel('Fecha',prettyDate(q.date));smallLabel('Cliente',q.client);if(q.cuit)smallLabel('CUIT / DNI',q.cuit);if(q.address)paragraph('Domicilio del servicio: '+q.address,9.4,0,C.ink,false,16);y+=8;
  ensure(54);line(M,y,R,y,C.line,1);y+=24;tx('PRESUPUESTO DE SERVICIO TÉCNICO',W/2,y,14.5,true,C.ink,'center');y+=17;line(M,y,R,y,C.line,1);y+=16;
- title('Descripción del trabajo');
- const taskList=[...(q.title?[q.title]:[]),...(q.tasks||[])].map(t=>String(t||'').trim()).filter(Boolean);
- if(taskList.length){for(const t of taskList)itemBullet(t)}
- y+=6;title('Detalle económico');
- if(q.mode==='rubros'){
- const types=[['manoobra','Mano de obra'],['materiales','Materiales'],['otros','Otros']];for(const [cat,label] of types){const amount=(q.items||[]).filter(i=>i.category===cat).reduce((s,i)=>s+(Number(i.qty)||0)*amountValue(i.unit),0);if(amount)tableRow(label,amount,true)}
- }else if(q.mode==='detallado'){
- const types={materiales:'Materiales',manoobra:'Mano de obra',otros:'Otros'};for(const item of q.items||[]){if(!item.description)continue;let amount=(Number(item.qty)||0)*amountValue(item.unit),quantity=Number(item.qty)||0;tableRow(`${item.description} (${quantity} × ${money(item.unit)}) · ${types[item.category]||'Otros'}`,amount)}
+ if(q.mode==='simple'){
+   title('Descripción del trabajo');
+   const rows=(q.items||[]).filter(i=>String(i.description||'').trim());
+   simpleHeader();rows.forEach((item,i)=>simpleRow(i+1,item));
+ }else if(q.mode==='formal'){
+   title('Descripción del trabajo');
+   if(q.title)paragraph('Servicio: '+String(q.title),10,0,C.ink,true,16);
+   const scope=(q.tasks||[]).map(t=>String(t||'').trim()).filter(Boolean);
+   if(scope.length){y+=7;paragraph('Alcance de los trabajos:',10,0,C.ink,true,17);for(const task of scope)itemBullet(task);}
+   y+=6;title('Detalle económico');
+   for(const item of q.items||[]){if(!String(item.description||'').trim())continue;const qty=Number(item.qty)||1;tableRow(item.description+(qty!==1?' × '+qty:''),qty*amountValue(item.unit));}
+ }else{
+   title('Descripción del trabajo');
+   const taskList=[...(q.title?[q.title]:[]),...(q.tasks||[])].map(t=>String(t||'').trim()).filter(Boolean);
+   if(taskList.length){for(const t of taskList)itemBullet(t)}
+   y+=6;title('Detalle económico');
+   if(q.mode==='rubros'){
+   const types=[['manoobra','Mano de obra'],['materiales','Materiales'],['otros','Otros']];for(const [cat,label] of types){const amount=(q.items||[]).filter(i=>i.category===cat).reduce((s,i)=>s+(Number(i.qty)||0)*amountValue(i.unit),0);if(amount)tableRow(label,amount,true)}
+   }else if(q.mode==='detallado'){
+   const types={materiales:'Materiales',manoobra:'Mano de obra',otros:'Otros'};for(const item of q.items||[]){if(!item.description)continue;let amount=(Number(item.qty)||0)*amountValue(item.unit),quantity=Number(item.qty)||0;tableRow(`${item.description} (${quantity} × ${money(item.unit)}) · ${types[item.category]||'Otros'}`,amount)}
+   }
  }
  totalBox('TOTAL GENERAL',total);
- title('Condiciones comerciales');paragraph(`Presupuesto válido por ${Math.max(0,Number(q.validity)||0)} días corridos, hasta el ${prettyDate(plusDays(q.date,q.validity))}.`,9.4,0,C.ink,false,15);
+ title(q.mode==='simple'?'Condiciones del servicio':'Condiciones comerciales');paragraph(`Presupuesto válido por ${Math.max(0,Number(q.validity)||0)} días corridos, hasta el ${prettyDate(plusDays(q.date,q.validity))}.`,9.4,0,C.ink,false,15);
  const a=Math.max(0,Math.min(100,Number(q.advance)||0));if(a){y+=3;paragraph(`Anticipo del ${a}%: ${money(total*a/100)}. Saldo contra finalización: ${money(total*(100-a)/100)}.`,9.4,0,C.ink,false,15)}
  if(q.conditions){y+=5;paragraph(q.conditions,9.4,0,C.ink,false,15)}
  if(q.exclusions){y+=10;title('Exclusiones');paragraph(q.exclusions,9.4,0,C.ink,false,15)}
