@@ -322,3 +322,13 @@ Las APK previas se firmaban con claves de depuración temporales. Para actualiza
 - **Documentos anteriores:** los presupuestos guardados con modos global / rubros / detallado **se siguen abriendo con su mismo editor, vista previa y PDF anteriores**. La aplicación no migra ni reescribe silenciosamente presupuestos ya guardados; sus importes y datos se mantienen. Los nuevos son simple/formal. Cambiar entre los dos formatos nuevos guarda copias de cada desglose para poder volver y preservar los valores.
 - La base local, IDs, clientes, visitas, equipos, remitos firmados, fotos, diagnósticos, informes técnicos, copias de seguridad, sincronización cercana y firma estable se conservan.
 - Android **v3.3** (versionCode **26**), instalable encima de v3.2.1 sin desinstalar. Pruebas de humo, PDF, firmas, sincronización y recorridos nuevos en CI.
+
+
+## v3.4 · Presupuesto global / por ítem / formal asistido (10/12/2026)
+
+- **Banner de Inicio**: corregido el recorte de los personajes y la leyenda; la imagen se muestra completa conservando su proporción, sin altura forzada ni `object-fit: cover`.
+- **Tres opciones claras de presupuestación**: **Simple · Global** (predeterminado; lista de tareas sin importes parciales + un total), **Simple · Por ítem** (trabajo y precio en una sola lista), y **Formal · Empresa** (nombre del servicio, alcance detallado y conceptos económicos). En los tres modos se conserva el encabezado, datos fiscales y condiciones del PDF EYR.
+- **Asistente de redacción formal offline**: el técnico elige tipo de trabajo, equipo o sector, escribe brevemente qué va a hacer y marca únicamente las etapas previstas. EYR propone un nombre de servicio y alcance con lenguaje técnico formal, siempre editables. No inventa fallas verificadas, materiales, tareas ni precios. Los conceptos económicos se sugieren solo cuando no hay importes/conceptos ingresados, y los valores existentes no se modifican.
+- **Cambio de modalidad sin borrar información**: el motor conserva copias de las líneas por ítem, las tareas del global y los conceptos formales. Al pasar de global a por ítem puede proponer una primera línea con el total anterior y las restantes a $0, para que el técnico distribuya los importes; nunca cambia el total sin que se vea. Los presupuestos históricos en los modos global/rubros/detallado continúan siendo compatibles.
+- **PDF**: en Global los trabajos aparecen como lista sin precios individuales, con un único Total general; por ítem muestra una sola tabla numerada con importes; Formal conserva el alcance y desglose económico para hoteles y empresas.
+- **Sin nube ni servicios de IA externos**. Android v3.4, versionCode=27, firma permanente conservada para actualizar encima de v3.3 sin desinstalar.

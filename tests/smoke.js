@@ -12,6 +12,8 @@ const navigator={userAgent:'EYR-TEST'};
 const location={protocol:'file:'};
 const localStorage={getItem:()=>null,setItem(){}};
 // Cargar primero la nueva pantalla y el motor de búsqueda de etiquetas.
+const quoteAssist=fs.readFileSync('quote-assist.js','utf8');
+new Function('window','document',quoteAssist)(window,document);
 const modernQuote=fs.readFileSync('quote-modern.js','utf8');
 new Function('window','document',modernQuote)(window,document);
 const signer=fs.readFileSync('remito-firma.js','utf8');
@@ -209,6 +211,6 @@ assert(app.visitWorkspace('visit-smoke').includes('remito-from-visit'),'Visita d
 assert(app.visitWorkspace('visit-smoke').includes('work-open-report'),'Visita debe dar acceso a fotos');
 assert(app.visitWorkspace('visit-smoke').includes('formal-open'),'Visita debe dar acceso a informe');
 app.openQuote?.();
-assert(nodes['#view'].innerHTML.includes('Simple · Hogar'),'Nuevos presupuestos deben abrir en modo simple');
+assert(nodes['#view'].innerHTML.includes('Simple · Global'),'Nuevos presupuestos deben abrir en modo global');
 assert(!nodes['#view'].innerHTML.includes('Por rubros'),'No usar rubros en nuevos presupuestos');
 console.log('OK: UX v3.3, visita completa y presupuesto simple');

@@ -10,6 +10,7 @@ assert(source.includes('quote-modern.js')&&source.includes('eyr-ux.css'));
 assert(fs.readFileSync('eyr-ux.css','utf8').includes('grid-template-columns:repeat(5,minmax(0,1fr))'));
 const window={EYR_LOGO_JPEG_BASE64:'/9j/2Q=='};
 const document={createElement(){return {getContext(){return {font:'',measureText:t=>({width:String(t).length*5.2})}}}}};
+new Function('window','document',fs.readFileSync('quote-assist.js','utf8'))(window,document);
 new Function('window','document',fs.readFileSync('quote-modern.js','utf8'))(window,document);
 new Function('window','document','atob','Blob',fs.readFileSync('pdf.js','utf8'))(window,document,atob,Blob);
 const modern=window.EYRQuoteModern;
@@ -29,7 +30,7 @@ const helper={
  clients:[],visits:[],serviceOptions:'<option value="">Elegir</option>',fmt:n=>'$ '+Number(n).toLocaleString('es-AR')
 };
 const html=modern.render(simple,helper);
-assert(html.includes('Simple · Hogar')&&html.includes('Formal · Empresa'));
+assert(html.includes('Simple · Global')&&html.includes('Simple · Por ítem')&&html.includes('Formal · Empresa'));
 assert.equal((html.match(/data-key="description"/g)||[]).length,4,'Cada trabajo tiene una sola descripción');
 assert(!html.includes('id="task-rows"'),'El presupuesto simple no debe repetir el alcance');
 assert(!html.includes('Por rubros'));

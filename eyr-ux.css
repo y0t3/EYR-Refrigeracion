@@ -156,3 +156,48 @@
 .eyr-q-migration p{font-size:12px;color:#b7d9ec;margin:5px 0 0;line-height:1.5}
 .eyr-q-migration .btn{white-space:normal;flex:0 1 190px;min-height:45px}
 @media(max-width:600px){.eyr-q-migration .btn{flex:1 1 100%}}
+
+/* EYR v3.4 · Ajustes de diseño aprobados para móvil */
+/* El banner original debe verse íntegro, sin recortar personajes ni leyenda. */
+.eyr-compact-banner{height:auto!important;max-height:none!important;overflow:hidden!important;aspect-ratio:auto!important;}
+.eyr-compact-banner picture{display:block!important;height:auto!important;max-height:none!important;aspect-ratio:auto!important;}
+.eyr-compact-banner picture img,.eyr-compact-banner>img{
+ width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important;object-position:center center!important;aspect-ratio:auto!important;
+}
+.eyr-q-switch{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.eyr-q-switch button{min-height:54px;padding:10px 7px;white-space:normal}
+.eyr-q-global-price{margin-top:15px;border:1px solid rgba(55,175,233,.58);border-radius:11px;background:#08253f;padding:14px}
+.eyr-q-global-price .field{margin:0}
+.eyr-q-global-price input{width:100%;font-weight:800;font-size:20px}
+.eyr-q-assistant{display:flex;flex-direction:column;gap:13px;padding:14px;border-radius:15px;
+ background:linear-gradient(145deg,rgba(5,77,115,.66),rgba(4,29,59,.82));
+ border:1px solid rgba(64,196,247,.69);margin:6px 0 17px}
+.eyr-q-assistant-title strong{display:block;font-size:18px;color:#dcf7ff}
+.eyr-q-assistant-title p,.eyr-q-assist-note{font-size:12px;line-height:1.55;color:#b7ddee;margin:5px 0 0}
+.eyr-q-assistant .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.eyr-q-assistant .field{min-width:0}
+.eyr-q-assistant .field label{display:block;color:#caeaf8;font-weight:680;font-size:12px;margin-bottom:5px}
+.eyr-q-assistant .field input,.eyr-q-assistant .field select,.eyr-q-assistant .field textarea{
+ width:100%;max-width:100%;min-width:0;box-sizing:border-box;background:#061c34;border:1px solid #377faf;border-radius:9px;
+ color:#eefaff;padding:11px;font:inherit;font-size:13px}
+.eyr-q-assistant .field textarea{min-height:79px;resize:vertical}
+.eyr-q-assistant .field.full{grid-column:1/-1}
+.eyr-q-assistant-stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.eyr-q-assistant-stages>b{grid-column:1/-1;color:#ccecff;font-size:13px;margin:2px 0}
+.eyr-q-assistant-stages label{border-radius:9px;background:rgba(6,48,78,.87);border:1px solid rgba(52,150,200,.46);
+ padding:9px;display:flex;gap:8px;align-items:flex-start;cursor:pointer;color:#cbe8f7;font-size:12px;line-height:1.35}
+.eyr-q-assistant-stages input{accent-color:#08aff3;width:17px;height:17px;flex:none;margin:0}
+.eyr-q-assist-generate{width:100%;min-height:48px}
+.eyr-q-generated{padding:14px 12px;border:1px solid rgba(52,159,212,.5);border-radius:13px;background:rgba(4,30,53,.55)}
+.eyr-q-generated h4{color:#e6faff;font-size:15px;margin:0 0 5px}
+.eyr-q-generated>p{color:#b4d4e8;font-size:12px;margin:0 0 11px}
+.eyr-q-generated>.field{margin-bottom:14px}
+@media(max-width:600px){
+ .eyr-compact-banner{height:auto!important;max-height:none!important;}
+ .eyr-compact-banner picture,.eyr-compact-banner picture img{height:auto!important;max-height:none!important;}
+ .eyr-q-switch{grid-template-columns:1fr;gap:7px}
+ .eyr-q-switch button{min-height:51px;text-align:left;padding:10px 13px}
+ .eyr-q-assistant .form-grid,.eyr-q-assistant-stages{grid-template-columns:1fr}
+ .eyr-q-assistant-stages>b{grid-column:auto}
+ .eyr-q-assistant .field.full{grid-column:auto}
+}

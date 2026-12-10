@@ -6,10 +6,11 @@
 'use strict';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isModern=q=>['simple','formal'].includes(q?.mode);
+const globalMode=q=>q?.mode==='simple'&&q?.simplePriceMode==='global';
 const numberValue=x=>typeof x==='number'&&Number.isFinite(x)?x:Number(String(x??'0').replace(/\./g,'').replace(',','.'))||0;
 const money=x=>new Intl.NumberFormat('es-AR',{maximumFractionDigits:2}).format(numberValue(x));
 const amount=(row)=>Math.max(0,Number(row.qty)||0)*Math.max(0,numberValue(row.unit));
-const total=q=>(q.items||[]).reduce((s,row)=>s+amount(row),0);
+const total=q=>globalMode(q)?Math.max(0,numberValue(q.globalPrice)):(q.items||[]).reduce((s,row)=>s+amount(row),0);
 const fmt=x=>'$ '+money(x);
 function row(x,i,formal=false){
  const label=formal?'Concepto económico':'Trabajo o servicio';
@@ -33,7 +34,7 @@ function render(q,env){
  const customerChoice=clients.map(c=>'<option value="'+esc(c.id)+'" '+(q.clientId===c.id?'selected':'')+'>'+esc(c.name)+'</option>').join('');
  const visitChoices=visits.filter(v=>(!q.clientId&&!q.client)||(v.clientId&&v.clientId===q.clientId)||(String(v.client||'').toLowerCase()===String(q.client||'').toLowerCase())).map(v=>
   '<option value="'+esc(v.id)+'" '+(q.visitId===v.id?'selected':'')+'>'+esc((v.date||'')+' · '+(v.client||'')+' · '+(v.description||'').slice(0,45))+'</option>').join('');
- const simple=q.mode==='simple';
+ const simple=q.mode==='simple',global=globalMode(q);
  const economic='<div id="item-rows" class="eyr-q-items">'+(q.items||[]).map((x,i)=>row(x,i,!simple)).join('')+'</div>'+
  '<button type="button" class="btn btn-small" data-action="add-item">+ '+(simple?'Agregar otro trabajo':'Agregar concepto económico')+'</button>';
  const info='<details class="eyr-q-optional"><summary>Datos adicionales del cliente y del equipo <small>Opcional</small></summary>'+
@@ -51,18 +52,25 @@ function render(q,env){
  return env.headings(q.id?'Editar presupuesto':'Nuevo presupuesto','Elegí el formato, anotá los trabajos y prepará el PDF.')+
  '<div class="quote-layout eyr-quote-modern"><form class="panel" id="quote-form">'+
  '<div class="eyr-q-mode"><span>Presentación del presupuesto</span><div class="eyr-q-switch">'+
- [['simple','Simple · Hogar'],['formal','Formal · Empresa']].map(([id,label])=>'<button type="button" data-action="set-mode" data-mode="'+id+'" class="'+(q.mode===id?'active':'')+'" aria-pressed="'+(q.mode===id)+'">'+label+'</button>').join('')+
- '</div><p>'+(simple?'Una lista de trabajos con sus precios. Sin repetir la descripción.':'Alcance detallado y resumen económico independiente, ideal para hoteles y empresas.')+'</p></div>'+
+ [['simple-global','Simple · Global'],['simple-items','Simple · Por ítem'],['formal','Formal · Empresa']].map(([id,label])=>{
+ const active=id==='formal'?q.mode==='formal':q.mode==='simple'&&(id==='simple-global'?global:!global);
+ return '<button type="button" data-action="set-mode" data-mode="'+id+'" class="'+(active?'active':'')+'" aria-pressed="'+active+'">'+label+'</button>';
+ }).join('')+
+ '</div><p>'+(global?'Trabajos detallados sin precios individuales. Solo se muestra el total.':simple?'Cada trabajo tiene su precio en una sola lista.':'Alcance técnico y resumen económico, para hoteles y empresas.')+'</p></div>'+
  '<div class="eyr-q-section"><h3>1. Cliente</h3><div class="form-grid">'+
  env.field('date','Fecha',q.date,'','date','required')+
  '<div class="field"><label>N.º presupuesto</label><strong class="eyr-q-number">'+esc(String(q.number||0).padStart(4,'0'))+'</strong></div>'+
  '<div class="field full"><label for="f-clientId">Cliente guardado (opcional)</label><select name="clientId" id="f-clientId"><option value="">Escribir nombre</option>'+customerChoice+'</select></div>'+
  env.field('client','Cliente / razón social',q.client,'full','text','required')+'</div>'+info+'</div>'+
- '<div class="eyr-q-section">'+(simple?'<h3>2. Trabajos y precios</h3><p class="eyr-q-help">Cada trabajo se escribe una sola vez y aparece junto a su precio en el PDF.</p>':
- '<h3>2. Servicio y alcance</h3>'+env.field('title','Nombre del servicio',q.title||'','full','text','placeholder="Ej.: Reemplazo de burletes en heladeras comerciales"')+
- '<p class="eyr-q-help">Detallá qué se realizará, sin repetir precios.</p>'+tasks(q)+
- '<h3 class="eyr-q-subheading">3. Resumen económico</h3><p class="eyr-q-help">Usá nombres claros para los conceptos: materiales, mano de obra, ajustes, etc.</p>')+
- economic+
+ '<div class="eyr-q-section">'+(simple?
+    (global?'<h3>2. Trabajos incluidos</h3><p class="eyr-q-help">Describí cada trabajo sin ponerle un importe individual.</p>'+tasks(q)+
+    '<div class="eyr-q-global-price">'+env.field('globalPrice','Precio global ($)',money(q.globalPrice||0),'full','text','inputmode="decimal" data-money="1" autocomplete="off"')+'</div>':
+    '<h3>2. Trabajos y precios</h3><p class="eyr-q-help">Cada trabajo aparece una sola vez junto a su importe.</p>'+economic):
+  '<h3>2. Servicio y alcance</h3>'+(window.EYRQuoteAssist?.form(q)||'')+
+  '<div class="eyr-q-generated"><h4>Borrador editable</h4><p>Revisá y corregí el texto propuesto antes de generar el PDF.</p>'+
+  env.field('title','Nombre del servicio',q.title||'','full','text','placeholder="Ej.: Reemplazo de burletes en heladeras comerciales"')+
+  '<p class="eyr-q-help">Alcance de los trabajos</p>'+tasks(q)+'</div>'+
+  '<h3 class="eyr-q-subheading">3. Resumen económico</h3><p class="eyr-q-help">Ingresá importes. El asistente no asigna precios.</p>'+economic)+
  '<div class="eyr-q-template"><select id="template-quote">'+services+'</select><button type="button" class="btn btn-small btn-blue" data-action="use-template-quote">+ Trabajo frecuente</button></div>'+
  '<div class="total-box eyr-q-total"><span><b>Total del presupuesto</b></span><strong id="current-total">'+fmtTotal(total(q))+'</strong></div></div>'+
  '<div class="eyr-q-section">'+advanced+'</div>'+
@@ -73,14 +81,15 @@ function render(q,env){
 }
 function preview(q,settings,env){
  const f=env.fmt||fmt,number=String(q.number||0).padStart(4,'0');
- const simple=q.mode==='simple';
+ const simple=q.mode==='simple',global=globalMode(q);
  const rows=(q.items||[]).filter(x=>String(x.description||'').trim());
  const list=rows.map((x,i)=>'<tr><td>'+ (i+1) +'</td><td>'+esc(x.description)+ (Number(x.qty)!==1?' × '+esc(x.qty):'')+'</td><td>'+f(amount(x))+'</td></tr>').join('');
  const table='<table class="eyr-q-preview-table"><thead><tr><th>Ítem</th><th>Descripción</th><th>Importe</th></tr></thead>'+
  '<tbody>'+list+'</tbody></table>';
  const formalList=(q.tasks||[]).filter(Boolean);
  const amountRows=rows.map(x=>'<div class="detail-row"><span>'+esc(x.description)+(Number(x.qty)!==1?' × '+esc(x.qty):'')+'</span><strong>'+f(amount(x))+'</strong></div>').join('');
- const report= simple?'<h3>Descripción del trabajo</h3>'+table:
+ const report=global?'<h3>Descripción del trabajo</h3><ul>'+(q.tasks||[]).filter(t=>String(t||'').trim()).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':
+ simple?'<h3>Descripción del trabajo</h3>'+table:
  '<h3>Descripción del trabajo</h3><p><b>Servicio:</b> '+esc(q.title||'Servicio técnico')+'</p>'+
  (formalList.length?'<p><b>Alcance de los trabajos:</b></p><ul>'+formalList.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'')+
  '<h3>Detalle económico</h3>'+amountRows;
@@ -101,31 +110,70 @@ function preview(q,settings,env){
  '<button class="btn btn-blue" data-action="view-quote-preview" data-id="'+esc(q.id||'')+'">👁 Ver PDF</button>'+
  '<button class="btn btn-primary" data-action="share-quote-preview" data-id="'+esc(q.id||'')+'">↗ Enviar</button></div>';
 }
+
+function changePriceMode(q,next){
+ if(q.mode!=='simple'||!['global','items'].includes(next))return;
+ const old=q.simplePriceMode||'items';
+ if(old===next)return;
+ if(next==='global'){
+  q.simpleItems=JSON.parse(JSON.stringify(q.items||[]));
+  const value=(q.items||[]).reduce((sum,row)=>sum+amount(row),0);
+  if(!(q.tasks||[]).some(t=>String(t||'').trim()))
+   q.tasks=(q.items||[]).map(x=>String(x.description||'').trim()).filter(Boolean);
+  q.globalPrice=value;
+  q.simplePriceMode='global';
+ }else{
+  const saved=Array.isArray(q.simpleItems)?q.simpleItems:null;
+  const budget=total(q);
+  const oldTotal=saved?saved.reduce((sum,row)=>sum+amount(row),0):0;
+  if(saved?.length&&Math.abs(oldTotal-budget)<.01)q.items=JSON.parse(JSON.stringify(saved));
+  else {
+   const descriptions=(q.tasks||[]).map(t=>String(t||'').trim()).filter(Boolean);
+   q.items=(descriptions.length?descriptions:['Trabajo presupuestado']).map((description,i)=>({
+    description,category:'manoobra',qty:1,unit:i===0?budget:0
+   }));
+  }
+  q.simplePriceMode='items';
+ }
+}
 function convert(from,next){
  if(!['simple','formal'].includes(next)||from.mode===next)return;
- const original=from.mode;
- if(original==='simple'){
+ const previous=total(from);
+ if(from.mode==='simple'){
+  const global=globalMode(from);
   from.simpleItems=JSON.parse(JSON.stringify(from.items||[]));
-  from.tasks=(from.items||[]).map(x=>String(x.description||'').trim()).filter(Boolean);
+  from.simpleTasks=JSON.parse(JSON.stringify(from.tasks||[]));
+  from.tasks=global?(from.tasks||[]):(from.items||[]).map(x=>String(x.description||'').trim()).filter(Boolean);
   from.title=from.title||'Servicio técnico';
-  if(Array.isArray(from.formalItems)&&from.formalItems.length)from.items=JSON.parse(JSON.stringify(from.formalItems));
+  const existing=Array.isArray(from.formalItems)?from.formalItems:null;
+  const existingTotal=existing?existing.reduce((a,x)=>a+amount(x),0):0;
+  if(existing?.length&&Math.abs(existingTotal-previous)<.01)from.items=JSON.parse(JSON.stringify(existing));
+  else if(global)from.items=[{description:'Servicio técnico presupuestado',category:'manoobra',qty:1,unit:previous}];
   else {
-   const existing=(from.simpleItems||[]).filter(x=>x.description);
    const byCategory=new Map();
-   for(const row of existing){const k=row.category||'manoobra';byCategory.set(k,(byCategory.get(k)||0)+amount(row));}
-   from.items=[...byCategory.entries()].map(([k,value])=>({
-    description:k==='materiales'?'Provisión de materiales e insumos necesarios':k==='otros'?'Servicios y suministros complementarios':'Mano de obra especializada, instalación y ajustes',
-    category:k,qty:1,unit:value}));
-   if(!from.items.length)from.items=[{description:'Mano de obra especializada, instalación y ajustes',category:'manoobra',qty:1,unit:0}];
+   for(const row of from.simpleItems){if(!row.description)continue;const cat=row.category||'manoobra';byCategory.set(cat,(byCategory.get(cat)||0)+amount(row));}
+   from.items=[...byCategory.entries()].map(([cat,val])=>({
+    description:cat==='materiales'?'Materiales e insumos del servicio':cat==='otros'?'Servicios complementarios':'Mano de obra del servicio',
+    category:cat,qty:1,unit:val
+   }));
+   if(!from.items.length)from.items=[{description:'Servicio presupuestado',category:'manoobra',qty:1,unit:previous}];
   }
   from.mode='formal';
  }else{
   from.formalItems=JSON.parse(JSON.stringify(from.items||[]));
-  const savedSimple=Array.isArray(from.simpleItems)&&from.simpleItems.length?from.simpleItems:null;
-  from.items=savedSimple&&Math.abs(savedSimple.reduce((s,x)=>s+amount(x),0)-total(from))<.01?JSON.parse(JSON.stringify(savedSimple)):(from.items||[]).map(x=>({...x,category:x.category||'manoobra'}));
-  if(!from.items.length)from.items=[{description:'',category:'manoobra',qty:1,unit:total(from)}];
+  if(from.simplePriceMode==='global'){
+   from.globalPrice=previous;
+   from.tasks=Array.isArray(from.simpleTasks)&&from.simpleTasks.length?
+    JSON.parse(JSON.stringify(from.simpleTasks)):(from.tasks||[]).filter(Boolean);
+  }else{
+   const saved=Array.isArray(from.simpleItems)&&from.simpleItems.length?from.simpleItems:null;
+   from.items=saved&&Math.abs(saved.reduce((sum,row)=>sum+amount(row),0)-previous)<.01?JSON.parse(JSON.stringify(saved)):
+     (from.items||[]).map(x=>({...x,category:x.category||'manoobra'}));
+   if(!from.items.length)from.items=[{description:'Trabajo presupuestado',category:'manoobra',qty:1,unit:previous}];
+   from.simplePriceMode='items';
+  }
   from.mode='simple';
  }
 }
-window.EYRQuoteModern={isModern,render,preview,total,convert};
+window.EYRQuoteModern={isModern,render,preview,total,convert,changePriceMode,globalMode};
 })();

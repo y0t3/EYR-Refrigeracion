@@ -70,8 +70,13 @@ function pdfQuote(q,company,total){
  ensure(54);line(M,y,R,y,C.line,1);y+=24;tx('PRESUPUESTO DE SERVICIO TÉCNICO',W/2,y,14.5,true,C.ink,'center');y+=17;line(M,y,R,y,C.line,1);y+=16;
  if(q.mode==='simple'){
    title('Descripción del trabajo');
-   const rows=(q.items||[]).filter(i=>String(i.description||'').trim());
-   simpleHeader();rows.forEach((item,i)=>simpleRow(i+1,item));
+   if(q.simplePriceMode==='global'){
+     const tasks=(q.tasks||[]).map(x=>String(x||'').trim()).filter(Boolean);
+     for(const task of tasks)itemBullet(task);
+   }else{
+     const rows=(q.items||[]).filter(i=>String(i.description||'').trim());
+     simpleHeader();rows.forEach((item,i)=>simpleRow(i+1,item));
+   }
  }else if(q.mode==='formal'){
    title('Descripción del trabajo');
    if(q.title)paragraph('Servicio: '+String(q.title),10,0,C.ink,true,16);
