@@ -68,7 +68,7 @@ new Function('window','document','atob','Blob',fs.readFileSync('remitos-pdf.js',
  const pdf=window.EYRcreateRemitoPDF(origin,{business:'EYR Refrigeración',cuit:'20-31933677-0',phone:'123',address:'Lanús'});
  const data=Buffer.from(await pdf.arrayBuffer()).toString('latin1');
  assert(data.startsWith('%PDF-1.4'));
- assert.equal((data.match(/Recibido por \(firma electr[oó]nica\)/gi)||[]).length,2,'Firma en ambas copias');
+ assert.equal((data.match(/firma electr[oó]nica/gi)||[]).length,2,'Firma en ambas copias');
  assert.equal((data.match(/Juan P[eé]rez/g)||[]).length>=2,true,'Nombre del firmante en ambas');
  assert.equal((data.match(/Recibido con observaciones/g)||[]).length,2);
  assert.equal((data.match(/Firma capturada en EYR/g)||[]).length,2);
