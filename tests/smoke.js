@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const code=fs.readFileSync('app.js','utf8').replace(/\}\)\(\);\s*$/,
-  'window.__SMOKE={db,render,home,clients,clientCard,clientHistory,clientEquipments,visitModal,whatsappNumber,openQuote,visitDetail,equipmentDetail,moneyValue,moneyDisplay,formatLiveMoney,quoteTotal,remitoTotal,quoteForm,quotePreview,remitoPreview};})();');
+  'window.__SMOKE={db,render,home,clients,clientCard,clientHistory,clientEquipments,visitModal,whatsappNumber,openQuote,visitDetail,equipmentDetail,moneyValue,moneyDisplay,formatLiveMoney,quoteTotal,remitoTotal,quoteForm,quotePreview,remitoPreview,remitoCard};})();');
 assert(code.includes('window.__SMOKE='),'No se pudo cargar la app para prueba');
 const nodes={'#view':{innerHTML:''},'#modal-root':{innerHTML:''},'#toast':{textContent:'',classList:{add(){},remove(){}}}};
 const window={addEventListener(){},EYRAndroid:null,EYR_CATALOG_BASE:{models:[]}};
@@ -12,6 +12,8 @@ const navigator={userAgent:'EYR-TEST'};
 const location={protocol:'file:'};
 const localStorage={getItem:()=>null,setItem(){}};
 // Cargar primero la nueva pantalla y el motor de búsqueda de etiquetas.
+const signer=fs.readFileSync('remito-firma.js','utf8');
+new Function('window','document',signer)(window,document);
 const scanner=fs.readFileSync('label-scan.js','utf8');
 new Function('window','document',scanner)(window,document);
 const workshop=fs.readFileSync('workshop.js','utf8');
@@ -187,3 +189,13 @@ baseFormal.stock='sin-repuestos';baseFormal.adaptation='no-viable';
 assert(window.EYRFormalReport.generate(baseFormal).conclusion.includes('no reparable'),
  'Falta conclusión de no reparabilidad cuando se documentan las condiciones');
 console.log('OK: formulario y redacción técnica formal sin falsas atribuciones');
+
+app.visitDetail('visit-smoke');
+assert(nodes['#modal-root'].innerHTML.includes('remito-from-visit'),'La visita debe ofrecer crear remito de domicilio');
+app.db.remitos.push({id:'r-signed',number:99,date:'2026-12-10',client:'Cliente prueba',items:[{description:'Instalación',qty:1,unit:250000}],
+ signature:{signedAt:'2026-12-10T18:30:00Z',signerName:'Cliente prueba',strokes:[[[0.1,0.1],[0.5,0.5]]],condition:'recibido'}});
+assert(app.remitoCard(app.db.remitos[0]).includes('signature-open'),'Remito firmado debe mostrar ver firma');
+assert(!app.remitoCard(app.db.remitos[0]).includes('data-action="edit-remito"'),'No editar remito firmado');
+assert(!app.remitoCard(app.db.remitos[0]).includes('data-action="delete-remito"'),'No eliminar remito firmado');
+assert(app.remitoCard(app.db.remitos[0]).includes('duplicate-remito'),'Se puede duplicar para crear otro sin copiar firma');
+console.log('OK: remito desde visita, firma opcional y bloqueo de documento firmado');

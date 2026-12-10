@@ -1,0 +1,26 @@
+/* EYR v3.2 · Firma de recepción opcional para remitos de visitas a domicilio */
+.eyr-sign{display:flex;flex-direction:column;gap:13px;line-height:1.55;color:#e8f7ff}
+.eyr-sign p{margin:0}
+.eyr-sign-head{display:flex;flex-direction:column;gap:4px;border:1px solid rgba(67,167,224,.56);background:rgba(8,69,102,.4);border-radius:13px;padding:14px}
+.eyr-sign-head strong{font-size:17px;color:#fff}
+.eyr-sign-head small{color:#b2d7ec;font-size:12px}
+.eyr-sign-intro{font-size:13px;color:#bddcef}
+.eyr-sign-items{display:flex;flex-direction:column;gap:6px;padding:12px;background:rgba(2,30,59,.65);border:1px solid rgba(70,153,205,.37);border-radius:12px}
+.eyr-sign-item{font-size:13px;color:#dcf5ff;padding:4px 0;overflow-wrap:anywhere}
+.eyr-sign .field label{display:block;font-size:12px;margin:4px 0 5px;color:#b6e4fa}
+.eyr-sign .field input,.eyr-sign .field textarea,.eyr-sign .field select{display:block;width:100%;min-width:0;border:1px solid rgba(89,177,226,.58);border-radius:10px;padding:12px;background:#071d36;color:#ecfaff;font-size:14px}
+.eyr-sign .field textarea{min-height:78px;resize:vertical}
+.eyr-sign-pad{display:flex;flex-direction:column;gap:7px;border:1px solid #549ac5;border-radius:12px;padding:11px;background:rgba(4,37,65,.78)}
+.eyr-sign-label{font-size:12px;color:#c4e8fb;font-weight:700}
+#eyr-sign-canvas{display:block;width:100%;height:178px;background:#fff;border:2px solid rgba(33,102,139,.67);border-radius:8px;touch-action:none;cursor:crosshair}
+.eyr-sign-pad .btn{align-self:flex-end}
+.eyr-sign-agreement{display:flex;gap:10px;padding:13px;align-items:flex-start;border:1px solid rgba(74,166,212,.5);background:rgba(8,58,88,.52);border-radius:11px;font-size:12px;color:#d7edf9;line-height:1.6}
+.eyr-sign-agreement input{flex:none;accent-color:#069cde;width:21px;height:21px;margin:0}
+.eyr-sign-note{font-size:11px;color:#a5c8da}
+.eyr-sign-verified{background:rgba(10,102,69,.21);border:1px solid #51ba94;border-radius:11px;padding:13px;display:flex;flex-direction:column;gap:7px}
+.eyr-sign-verified strong{color:#aff6d1;font-size:16px}
+.eyr-sign-verified div{font-size:13px;color:#d7f3e7}
+.eyr-sign-verified p{font-size:11px;color:#b0dccb}
+.eyr-sign .form-actions{display:flex;flex-wrap:wrap;gap:9px}
+.eyr-sign .form-actions .btn{flex:1 1 155px;min-height:48px}
+@media(max-width:540px){#eyr-sign-canvas{height:170px}.eyr-sign .form-actions .btn{flex:1 1 100%}}

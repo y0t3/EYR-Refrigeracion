@@ -21,6 +21,10 @@ const n=x=>Number(x).toFixed(2).replace(/0+$/,'').replace(/\.$/,'');const c=x=>x
 function width(text,size,bold=false){if(typeof document!=='undefined'){const e=width.c||(width.c=document.createElement('canvas'));const ctx=e.getContext('2d');ctx.font=`${bold?'bold ':''}${size}px Helvetica,Arial,sans-serif`;return ctx.measureText(String(text)).width}return String(text).length*size*(bold?.55:.52)}
 function wrap(src,size,max,bold=false){const result=[];for(const part of String(src??'').replace(/\r/g,'').split('\n')){let line='';for(let word of part.trim().split(/\s+/).filter(Boolean)){const t=line?line+' '+word:word;if(width(t,size,bold)<=max){line=t;continue}if(line){result.push(line);line=''}while(word.length>1&&width(word,size,bold)>max){let q=word.length-1;while(q>1&&width(word.slice(0,q),size,bold)>max)q--;result.push(word.slice(0,q));word=word.slice(q)}line=word}result.push(line)}return result}
 function createRemitoPDF(remito,company){
+ // El PDF conserva los conceptos que efectivamente vio y firmó el cliente.
+ if(remito?.signature?.signedAt&&remito.signature.snapshot){
+  remito={...remito,...remito.signature.snapshot,signature:remito.signature};
+ }
  if(!remito||!Array.isArray(remito.items))throw Error('Remito inválido');
  const entries=remito.items.filter(it=>String(it.description||'').trim()&&num(it.qty)>0).map(it=>({...it,qty:num(it.qty),unit:amountValue(it.unit)}));
  if(!entries.length)throw Error('Agregá al menos un concepto');
@@ -69,16 +73,48 @@ function createRemitoPDF(remito,company){
   lines.forEach((s,i)=>tx(s,M+73,y+21+i*14,9.2));tx(money(it.qty*it.unit),R-8,y+21,9.3,false,INK,'right');
   y+=height;
  }
+ function signatureDraw(signature,x,top,w,h){
+   if(!Array.isArray(signature?.strokes))return;
+   op('q 0.12 0.24 0.38 RG 1.55 w 1 J 1 j\n');
+   for(const stroke of signature.strokes.slice(0,12)){
+     if(!Array.isArray(stroke)||stroke.length<2)continue;
+     const valid=stroke.slice(0,400).filter(v=>Array.isArray(v)&&v.length===2&&v.every(z=>typeof z==='number'&&Number.isFinite(z)));
+     if(valid.length<2)continue;
+     const coordinate=v=>[x+Math.max(0,Math.min(1,v[0]))*w,top+Math.max(0,Math.min(1,v[1]))*h];
+     let [sx,sy]=coordinate(valid[0]);op(n(sx)+' '+n(H-sy)+' m\n');
+     for(const v of valid.slice(1)){const [xx,yy]=coordinate(v);op(n(xx)+' '+n(H-yy)+' l\n');}
+     op('S\n');
+   }
+   op('Q\n');
+ }
  function summary(){
-  if(y+127>728){header(true)}
-  fill(M,y,R-M,37,PALE);rect(M,y,R-M,37,LINE,.8);
-  line(R-114,y,R-114,y+37);
-  tx('TOTAL',R-125,y+24,11.8,true,INK,'right');tx(money(total),R-8,y+24,12,true,INK,'right');
-  y+=69;
-  const leftW=(R-M)/2;
-  rect(M,y,R-M,74,LINE,.8);line(M+leftW,y,M+leftW,y+74);line(M,y+31,R,y+31);
-  tx('Entregado por (firma y aclaración)',M+9,y+20,9,true);
-  tx('Recibido por (firma y aclaración)',M+leftW+9,y+20,9,true);
+   const sig=remito.signature?.signedAt&&remito.signature?.strokes?.length?remito.signature:null;
+   const sigHeight=sig?190:74;
+   if(y+69+sigHeight>756)header(true);
+   fill(M,y,R-M,37,PALE);rect(M,y,R-M,37,LINE,.8);
+   line(R-114,y,R-114,y+37);
+   tx('TOTAL',R-125,y+24,11.8,true,INK,'right');tx(money(total),R-8,y+24,12,true,INK,'right');
+   y+=69;
+   const leftW=(R-M)/2,xRight=M+leftW;
+   rect(M,y,R-M,sigHeight,LINE,.8);line(xRight,y,xRight,y+sigHeight);line(M,y+31,R,y+31);
+   tx('Entregado por (firma y aclaración)',M+9,y+20,9,true);
+   tx(sig?'Recibido por (firma electrónica)':'Recibido por (firma y aclaración)',xRight+9,y+20,9,true);
+   if(sig){
+     tx('Constancia de recepción',M+9,y+60,9,true);
+     textBox('La persona firmante indica haber recibido el trabajo detallado en este remito.',M+9,y+80,leftW-19,8.2,12);
+     textBox('No implica renuncia a garantías ni derechos aplicables.',M+9,y+115,leftW-19,7.7,11);
+     tx('Firma capturada en EYR',M+9,y+161,8,false,GRAY);
+     signatureDraw(sig,xRight+18,y+36,leftW-36,53);
+     tx((sig.signerName||'').slice(0,42),xRight+9,y+108,9.2,true);
+     const statuses={recibido:'Recibido sin revisión técnica',conforme:'Recibido conforme',observaciones:'Recibido con observaciones'};
+     tx(statuses[sig.condition]||'Recepción registrada',xRight+9,y+125,8.2,true);
+     tx('Fecha/hora: '+new Date(sig.signedAt).toLocaleString('es-AR'),xRight+9,y+141,7.9,false,GRAY);
+     if(sig.observations){
+       tx('Observaciones:',xRight+9,y+154,7.9,true);
+       const notes=wrap(sig.observations,7.5,leftW-20).slice(0,2);
+       notes.forEach((v,i)=>tx(v,xRight+9,y+165+i*10,7.5));
+     }
+   }
  }
  for(const label of ['ORIGINAL','DUPLICADO']){
   copy=label;copyPage=0;header(false);for(const it of entries)item(it);summary();

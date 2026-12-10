@@ -290,3 +290,15 @@ Las APK previas se firmaban con claves de depuración temporales. Para actualiza
 - **PDF** con anexos fotográficos y flechas de señalización opcionales, directamente desde el teléfono. Si las fotos están solo en el otro celular y no se importaron, se omiten sin alterar el informe. 
 
 - Android v3.1, `versionCode=23`; misma firma permanente, instalaciones sobre v3.0.1 sin pérdida de datos.
+
+## v3.2 · Firma electrónica opcional al entregar un remito (10/12/2026)
+
+- **Remito tradicional**: se conserva el flujo de Original y Duplicado sin firma electrónica para empresas, hoteles, talleres y clientes que solo piden remito y factura por correo.
+- **Remito de visita a domicilio**: desde el listado se puede elegir **Solicitar firma** en un remito guardado; también se agregó **Guardar y pedir firma** en la creación. El cliente ve el trabajo detallado, indica su estado de recepción, añade observaciones, lee la constancia y puede firmar con el dedo o lápiz en la pantalla del teléfono.
+- Estados posibles, siempre seleccionados expresamente por el firmante: **Recibido, sin verificar el funcionamiento técnico**, **Recibido conforme con lo detallado** o **Recibido con observaciones**. En este último caso la observación escrita es obligatoria.
+- La constancia no implica renuncia a garantías ni derechos del consumidor, ni sustituye factura, ni establece automáticamente que el equipo funciona correctamente. Es **firma electrónica simple manuscrita**, no firma digital certificada.
+- Se registran nombre del firmante, estado elegido, observaciones, fecha y hora del dispositivo, texto aceptado y los trazos de firma como coordenadas vectoriales compactas. No se sube una imagen a servidor. Estos datos se incluyen en el respaldo local y en la sincronización cercana ya existente.
+- El PDF de **Original y Duplicado** lleva la firma dibujada en el campo Recibido por, nombre, fecha/hora y estado de recepción. También reproduce una copia de los conceptos del remito tal como se encontraban al momento de la firma.
+- Después de firmar, la interfaz bloquea **Editar** y **Eliminar** el remito. Para corregir o modificar trabajos, se duplica como documento nuevo **sin copiar la firma**. Una firma electrónica sencilla no vuelve un archivo imposible de manipular fuera de la app; conservar PDF enviado y respaldos sigue siendo importante.
+- La firma es absolutamente **opcional**. Si el cliente no quiere firmar o no está presente, el remito sin firma y sus casilleros imprimibles siguen funcionando como antes.
+- Android v3.2, versionCode 24, instalación actualizable con firma permanente sobre v3.1.
