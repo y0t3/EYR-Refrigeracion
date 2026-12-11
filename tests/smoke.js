@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const code=fs.readFileSync('app.js','utf8').replace(/\}\)\(\);\s*$/,
-  'window.__SMOKE={db,render,home,clients,clientCard,clientHistory,clientEquipments,visitModal,visitWorkspace,whatsappNumber,openQuote,visitDetail,equipmentDetail,moneyValue,moneyDisplay,formatLiveMoney,quoteTotal,remitoTotal,quoteForm,quotePreview,remitoPreview,remitoCard};})();');
+  'window.__SMOKE={db,render,home,clients,clientCard,clientHistory,clientEquipments,visitModal,visitWorkspace,whatsappNumber,openQuote,visitDetail,equipmentDetail,moneyValue,moneyDisplay,formatLiveMoney,quoteTotal,remitoTotal,quoteForm,quotePreview,remitoPreview,remitoCard,quoteRemitoRows,maintenanceDate,collectionInfo,collectionRecords};})();');
 assert(code.includes('window.__SMOKE='),'No se pudo cargar la app para prueba');
 const nodes={'#view':{innerHTML:''},'#modal-root':{innerHTML:''},'#toast':{textContent:'',classList:{add(){},remove(){}}}};
 const window={addEventListener(){},EYRAndroid:null,EYR_CATALOG_BASE:{models:[]}};
@@ -218,3 +218,13 @@ assert(nodes['#view'].innerHTML.includes('Precio global'),'Nuevos presupuestos d
 assert(nodes['#view'].innerHTML.includes('Carga manual'),'No perder alternativa de carga manual');
 assert(!nodes['#view'].innerHTML.includes('Por rubros'),'No usar rubros en nuevos presupuestos');
 console.log('OK: UX v3.3, visita completa y presupuesto simple');
+
+for(const q of [{mode:'formal',formalPriceMode:'global',title:'Instalación',tasks:['Retiro'],globalPrice:250000,items:[{description:'Viejo',qty:1,unit:10}]},{mode:'simple',simplePriceMode:'global',tasks:['Instalación'],globalPrice:250000,items:[]}]){
+ const rows=app.quoteRemitoRows(q);assert.equal(rows.length,1);assert.equal(rows[0].unit,250000);
+}
+assert.equal(app.maintenanceDate('2026-08-31',6),'2027-02-28');
+assert.equal(app.collectionInfo({doc:{collection:{paid:100000}},total:250000}).due,150000);
+app.db.quotes.push({id:'collect-test',mode:'formal',formalPriceMode:'global',globalPrice:250000,status:'aceptado',collection:{paid:100000}});
+app.db.remitos.push({id:'collect-remito',sourceQuoteId:'collect-test',items:[{qty:1,unit:250000}],collection:{paid:100000}});
+assert.equal(app.collectionRecords().filter(x=>['collect-test','collect-remito'].includes(x.doc.id)).length,1);
+console.log('OK: remito global, cobros sin doble conteo y mantenimiento');

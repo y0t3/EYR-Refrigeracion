@@ -235,9 +235,85 @@ function agenda(){let arr=[...db.visits].sort((a,b)=>(a.date+a.time).localeCompa
  <div class="panel"><div class="agenda-view-switch"><span>${agendaView==='calendario'?({mes:'Vista mensual',semana:'Vista semanal',dia:'Vista diaria'}[calendarMode]||'Calendario'):'Listado de visitas'}</span><button type="button" class="btn btn-small btn-blue" data-action="toggle-calendar">${agendaView==='calendario'?'☷ Ver lista':'▦ Ver calendario'}</button></div>${agendaView==='calendario'? `<div class="eyr-view-tabs" role="group" aria-label="Vista del calendario">${[['mes','Mes'],['semana','Semana'],['dia','Día']].map(([key,title])=>`<button type="button" class="${calendarMode===key?'active':''}" data-action="calendar-mode" data-mode="${key}" aria-pressed="${calendarMode===key}">${title}</button>`).join('')}</div>`:''}<div class="searchbar"><input id="search-list" placeholder="Buscar cliente o trabajo" value="${esc(search)}" aria-label="Buscar visitas"><select id="filter-list" aria-label="Filtrar estado"><option value="todos">Todos los estados</option>${['pendiente','confirmada','realizada','cancelada'].map(x=>`<option value="${x}" ${filter===x?'selected':''}>${statusLabel[x]}</option>`).join('')}</select></div><div id="list-results">${agendaView==='calendario'?calendarViews(arr):arr.length?`<div class="item-list">${arr.map(v=>visitCard(v)).join('')}</div>`:empty('Sin visitas para mostrar','Probá otro filtro o registrá una nueva visita.')}</div></div>`}
 function quoteTotal(q){if(q.mode==='global'||(q.mode==='simple'&&q.simplePriceMode==='global')||(q.mode==='formal'&&q.formalPriceMode==='global'))return Math.max(0,moneyValue(q.globalPrice));return (q.items||[]).reduce((a,x)=>a+price(x.qty)*moneyValue(x.unit),0)}
 function quoteTasks(q){if(q.mode==='simple'&&q.simplePriceMode==='global')return (q.tasks||[]).map(t=>String(t||'').trim()).filter(Boolean);if(q.mode==='simple')return (q.items||[]).map(x=>String(x.description||'').trim()).filter(Boolean);return [...(q.title?[q.title]:[]),...(q.tasks||[])].map(x=>String(x||'').trim()).filter(Boolean)}
-function quoteCard(q){return `<div class="list-item"><div class="item-main"><strong>N.º ${num(q.number)} · ${esc(q.client||'Sin cliente')}</strong><small>${esc(quoteTasks(q)[0]||'Servicio técnico')} · ${dateText(q.date)}</small><small><b>${fmt(quoteTotal(q))}</b></small></div><div class="item-actions">${tag(q.status)}<button class="btn btn-small" data-action="preview-quote" data-id="${q.id}">Vista previa</button><button class="btn btn-small btn-blue" data-action="pdf-quote" data-id="${q.id}">PDF ↓</button><button class="btn btn-small" data-action="view-quote" data-id="${q.id}">👁 Ver PDF</button><button class="btn btn-small btn-blue" data-action="share-quote" data-id="${q.id}">↗ Enviar</button>${q.visitId?`<button class="btn btn-small" data-action="visit-detail" data-id="${esc(q.visitId)}">📅 Ver visita</button>`:""}<button class="btn btn-small" data-action="edit-quote" data-id="${q.id}">Editar</button><button class="btn btn-small" data-action="duplicate-quote" data-id="${q.id}">Duplicar</button>${q.status==="aceptado"?`<button class="btn btn-small btn-blue" data-action="remito-from-quote" data-id="${q.id}">📦 Crear remito</button>`:""}<button class="btn btn-small btn-danger" data-action="delete-quote" data-id="${q.id}">Eliminar</button></div></div>`}
+function quoteCard(q){return `<div class="list-item"><div class="item-main"><strong>N.º ${num(q.number)} · ${esc(q.client||'Sin cliente')}</strong><small>${esc(quoteTasks(q)[0]||'Servicio técnico')} · ${dateText(q.date)}</small><small><b>${fmt(quoteTotal(q))}</b></small></div><div class="item-actions">${tag(q.status)}<button class="btn btn-small" data-action="quote-status-open" data-id="${esc(q.id)}">Cambiar estado</button>${q.status==='aceptado'||q.collection?collectionButton('quote',q.id):''}<button class="btn btn-small" data-action="preview-quote" data-id="${q.id}">Vista previa</button><button class="btn btn-small btn-blue" data-action="pdf-quote" data-id="${q.id}">PDF ↓</button><button class="btn btn-small" data-action="view-quote" data-id="${q.id}">👁 Ver PDF</button><button class="btn btn-small btn-blue" data-action="share-quote" data-id="${q.id}">↗ Enviar</button>${q.visitId?`<button class="btn btn-small" data-action="visit-detail" data-id="${esc(q.visitId)}">📅 Ver visita</button>`:""}<button class="btn btn-small" data-action="edit-quote" data-id="${q.id}">Editar</button><button class="btn btn-small" data-action="duplicate-quote" data-id="${q.id}">Duplicar</button>${q.status==="aceptado"?`<button class="btn btn-small btn-blue" data-action="remito-from-quote" data-id="${q.id}">📦 Crear remito</button>`:""}<button class="btn btn-small btn-danger" data-action="delete-quote" data-id="${q.id}">Eliminar</button></div></div>`}
 function quotes(){let arr=[...db.quotes].sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));if(filter!=='todos')arr=arr.filter(x=>x.status===filter);if(search)arr=arr.filter(x=>(x.client+' '+quoteTasks(x).join(' ')+' '+num(x.number)).toLowerCase().includes(search.toLowerCase()));return `${headings('Presupuestos','Prepará, guardá y compartí presupuestos formales en PDF.','<button class="btn btn-primary" data-action="new-quote">+ Nuevo presupuesto</button>')}<div class="panel"><div class="searchbar"><input id="search-list" placeholder="Buscar cliente, trabajo o número" value="${esc(search)}" aria-label="Buscar presupuestos"><select id="filter-list" aria-label="Filtrar estado"><option value="todos">Todos los estados</option>${['borrador','enviado','aceptado','rechazado'].map(x=>`<option value="${x}" ${filter===x?'selected':''}>${statusLabel[x]}</option>`).join('')}</select></div><div id="list-results">${arr.length?`<div class="item-list">${arr.map(quoteCard).join('')}</div>`:empty('No hay presupuestos','Creá un presupuesto para generar tu primer PDF.')}</div></div>`}
 
+function collectionRecord(kind,id){
+ if(kind==='remito'){
+  const r=db.remitos.find(x=>x.id===id);if(!r)return null;
+  const source=r.sourceQuoteId&&db.quotes.find(x=>x.id===r.sourceQuoteId);
+  if(source)return {kind:'quote',doc:source,total:quoteTotal(source),remito:r};
+  return {kind:'remito',doc:r,total:remitoTotal(r)};
+ }
+ const q=db.quotes.find(x=>x.id===id);
+ return q?{kind:'quote',doc:q,total:quoteTotal(q)}:null;
+}
+function collectionInfo(record){
+ const total=Math.max(0,Math.round(record.total*100)/100),paid=Math.max(0,Math.round(moneyValue(record.doc.collection?.paid)*100)/100);
+ return {total,paid,due:Math.max(0,Math.round((total-paid)*100)/100),over:Math.max(0,Math.round((paid-total)*100)/100)};
+}
+function collectionRecords(){
+ const records=db.quotes.filter(q=>q.status==='aceptado'||q.collection).map(q=>collectionRecord('quote',q.id));
+ for(const r of db.remitos)if(r.collection&&!db.quotes.some(q=>q.id===r.sourceQuoteId))records.push(collectionRecord('remito',r.id));
+ return records.filter(Boolean);
+}
+function collectionLabel(record){
+ const v=collectionInfo(record);
+ return v.over>0?'Revisar importe':v.due===0&&v.total>0?'Cobrado':v.paid>0?'Saldo '+fmt(v.due):'Pendiente '+fmt(v.due);
+}
+function collectionButton(kind,id){
+ const r=collectionRecord(kind,id);if(!r)return '';
+ const tracked=r.doc.collection||r.doc.status==='aceptado';
+ return '<button type="button" class="btn btn-small" data-action="collection-open" data-kind="'+kind+'" data-id="'+esc(id)+'">'+(tracked?esc(collectionLabel(r)):'Registrar cobro')+'</button>';
+}
+function collectionModal(kind,id){
+ const r=collectionRecord(kind,id);if(!r)return;
+ const v=collectionInfo(r),doc=r.doc;
+ const warn=r.remito&&Math.abs(remitoTotal(r.remito)-v.total)>.01?'<p class="eyr-work-warning">El remito tiene otro total. Este control corresponde al presupuesto vinculado; verificá el importe acordado.</p>':'';
+ modal('Cobro · '+(doc.client||'Cliente'),'<div class="eyr-collection"><p>Importe del '+(r.kind==='quote'?'presupuesto':'remito')+': <strong>'+fmt(v.total)+'</strong></p>'+warn+'<p>Recibido: <strong>'+fmt(v.paid)+'</strong> · Resta: <strong>'+fmt(v.due)+'</strong></p><p class="footnote">Ingresá lo recibido en total, incluida la seña. No se suma automáticamente al importe anterior.</p><div class="field"><label>Total recibido ($)</label><input id="eyr-paid" data-money="1" inputmode="decimal" value="'+esc(moneyDisplay(v.paid))+'"></div><div class="form-actions"><button type="button" class="btn btn-blue" data-action="collection-save" data-kind="'+r.kind+'" data-id="'+esc(doc.id)+'">Guardar cobro</button><button type="button" class="btn btn-primary" data-action="collection-full" data-kind="'+r.kind+'" data-id="'+esc(doc.id)+'">✓ Cobrado completo</button><button type="button" class="btn" data-action="close-modal">Cerrar</button></div></div>',true);
+}
+function storeCollection(kind,id,value){
+ const r=collectionRecord(kind,id);if(!r)return false;
+ const total=collectionInfo(r).total;
+ const raw=String(value??'').trim();
+ if(!raw||!/^[\d.,\s]+$/.test(raw)||moneyValue(raw)<0||moneyValue(raw)>total){toast('Ingresá un importe entre cero y el total del trabajo.');return false;}
+ const paid=Math.round(moneyValue(raw)*100)/100;
+ r.doc.collection={paid,updatedAt:new Date().toISOString()};r.doc.updatedAt=r.doc.collection.updatedAt;
+ if(page==='editar-presupuesto'&&draft?.id===r.doc.id&&r.kind==='quote')draft.collection={...r.doc.collection};
+ if(page==='editar-remito'&&remitoDraft?.id===r.doc.id&&r.kind==='remito')remitoDraft.collection={...r.doc.collection};
+ save();return true;
+}
+function collectionsModal(){
+ const records=collectionRecords(),pending=records.filter(r=>collectionInfo(r).due>0),done=records.filter(r=>collectionInfo(r).due===0);
+ const rows=xs=>xs.map(r=>'<div class="eyr-collection-row"><div><strong>'+esc(r.doc.client||'Cliente')+'</strong><small>'+esc((r.kind==='quote'?'Presupuesto ':'Remito ')+num(r.doc.number))+' · '+esc(collectionLabel(r))+'</small></div>'+collectionButton(r.kind,r.doc.id)+'</div>').join('');
+ modal('Cobros','<div class="eyr-collection"><div class="total-box"><span>Pendiente de cobro</span><strong>'+fmt(pending.reduce((s,r)=>s+collectionInfo(r).due,0))+'</strong></div><p class="footnote">Presupuestos aceptados y cobros registrados. Un presupuesto con remito vinculado se cuenta una sola vez.</p>'+(rows(pending)||'<p>No hay saldos pendientes registrados.</p>')+(done.length?'<details><summary>Cobrados / sin saldo ('+done.length+')</summary>'+rows(done)+'</details>':'')+'</div>',true);
+}
+function quoteStatusModal(id){
+ const q=db.quotes.find(x=>x.id===id);if(!q)return;
+ modal('Estado del presupuesto','<div class="eyr-collection"><p>'+esc(q.client)+' · '+fmt(quoteTotal(q))+'</p><p>Elegí el estado real del presupuesto.</p><div class="eyr-home-tool-grid">'+['borrador','enviado','aceptado','rechazado'].map(s=>'<button class="btn '+(s===q.status?'btn-blue':'')+'" data-action="quote-status-set" data-id="'+esc(id)+'" data-status="'+s+'">'+statusLabel[s]+'</button>').join('')+'</div></div>',true);
+}
+function maintenanceDate(base,months){
+ const [year,month,day]=base.split('-').map(Number);
+ const target=new Date(year,month-1+months,1);
+ const last=new Date(target.getFullYear(),target.getMonth()+1,0).getDate();
+ target.setDate(Math.min(day,last));
+ return target.getFullYear()+'-'+String(target.getMonth()+1).padStart(2,'0')+'-'+String(target.getDate()).padStart(2,'0');
+}
+function maintenanceModal(id){
+ const v=db.visits.find(x=>x.id===id);if(!v||v.status!=='realizada'||v.maintenanceFor)return;
+ const existing=db.visits.find(x=>x.maintenanceFor===id&&['pendiente','confirmada'].includes(x.status));
+ if(existing){closeModal();visitDetail(existing.id);return;}
+ modal('Próximo mantenimiento','<div class="eyr-collection"><p>Recordatorio para contactar a '+esc(v.client||'este cliente')+'. No confirma una visita.</p><div class="eyr-home-tool-grid">'+[3,6,12].map(n=>'<button class="btn btn-blue" data-action="maintenance-create" data-id="'+esc(id)+'" data-months="'+n+'">'+(n===12?'1 año':n+' meses')+'</button>').join('')+'</div><p class="footnote">La agenda te avisará el día elegido. Después podés coordinar la visita con el cliente.</p></div>',true);
+}
+function createMaintenance(id,months){
+ const v=db.visits.find(x=>x.id===id);
+ if(!v||v.status!=='realizada'||v.maintenanceFor||![3,6,12].includes(months))return null;
+ const existing=db.visits.find(x=>x.maintenanceFor===id&&['pendiente','confirmada'].includes(x.status));if(existing)return existing;
+ const base=v.completedAt?.slice(0,10)||isoToday();
+ const date=maintenanceDate(base,months);
+ const record={id:uid(),clientId:v.clientId||'',client:v.client||'',address:v.address||'',equipmentId:v.equipmentId||'',date,time:'09:00',description:'Contactar por mantenimiento',notes:'Recordatorio de contacto. No es una visita confirmada.',status:'pendiente',reminderMinutes:60,maintenanceFor:id,createdAt:new Date().toISOString()};
+ db.visits.push(record);save();return record;
+}
 function nameKey(v){return String(v||'').trim().toLocaleLowerCase('es-AR')}
 function recordClientMatches(v,c){
  if(v.clientId)return v.clientId===c.id;
@@ -255,13 +331,15 @@ function clientHistory(id){
  const visits=db.visits.filter(v=>recordClientMatches(v,c));
  const quotes=db.quotes.filter(v=>recordClientMatches(v,c));
  const remitos=db.remitos.filter(v=>recordClientMatches(v,c));
- const items=[...visits.map(v=>({type:'visita',v,date:v.date||'',time:v.time||''})),...quotes.map(v=>({type:'presupuesto',v,date:v.date||'',time:''})),...remitos.map(v=>({type:'remito',v,date:v.date||'',time:''}))].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+ const reports=(db.reports||[]).filter(r=>r.formal&&visits.some(v=>v.id===r.visitId));
+ const items=[...visits.map(v=>({type:v.maintenanceFor?'mantenimiento':'visita',v,date:v.date||'',time:v.time||''})),...quotes.map(v=>({type:'presupuesto',v,date:v.date||'',time:''})),...remitos.map(v=>({type:'remito',v,date:v.date||'',time:''})),...reports.map(v=>({type:'informe',v,date:(v.formal.updatedAt||v.updatedAt||visits.find(x=>x.id===v.visitId)?.date||'').slice(0,10),time:''})),...quotes.filter(v=>v.statusChangedAt).map(v=>({type:'estado',v,date:v.statusChangedAt.slice(0,10),time:''})),...collectionRecords().filter(r=>recordClientMatches(r.doc,c)&&r.doc.collection?.updatedAt).map(r=>({type:'cobro',v:r.doc,kind:r.kind,date:r.doc.collection.updatedAt.slice(0,10),time:''}))].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
  const rows=items.map(x=>{
   const type=x.type, v=x.v;
-  const title=type==='visita'?'📅 Visita':type==='presupuesto'?'📄 Presupuesto N.º '+num(v.number):'📦 Remito N.º '+num(v.number);
-  const detail=type==='visita'?(v.description||'Visita técnica')+' · '+(v.time||'Sin hora'):type==='presupuesto'?quoteTasks(v).join(', ').slice(0,140):v.items.map(i=>i.description).join(', ').slice(0,140);
-  const action=type==='visita'?'visit-detail':type==='presupuesto'?'preview-quote':'preview-remito';
-  return '<button type="button" class="eyr-history-event" data-action="'+action+'" data-id="'+esc(v.id)+'"><span>'+esc(dateText(x.date))+'</span><strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small></button>';
+  const isVisit=['visita','mantenimiento'].includes(type);
+  const title=isVisit?(type==='mantenimiento'?'🔔 Recordatorio de mantenimiento':'📅 Visita'):type==='informe'?'📝 Informe técnico':type==='estado'?'📄 Presupuesto '+(statusLabel[v.status]||v.status):type==='cobro'?'💰 Cobro registrado':type==='presupuesto'?'📄 Presupuesto N.º '+num(v.number):'📦 Remito N.º '+num(v.number);
+  const detail=isVisit?(v.description||'Visita técnica')+' · '+(statusLabel[v.status]||''):type==='informe'?[v.formal.brand,v.formal.model].filter(Boolean).join(' '):type==='cobro'?'Recibido en total: '+fmt(v.collection.paid):['presupuesto','estado'].includes(type)?fmt(quoteTotal(v))+' · '+(statusLabel[v.status]||'')+' · '+quoteTasks(v).join(', ').slice(0,100):fmt(remitoTotal(v))+(v.signature?.signedAt?' · Firmado':'')+' · '+(v.items||[]).map(i=>i.description).join(', ').slice(0,100);
+  const action=isVisit?'visit-detail':type==='informe'?'formal-open':type==='cobro'?'collection-open':['presupuesto','estado'].includes(type)?'preview-quote':'preview-remito';
+  return '<button type="button" class="eyr-history-event" data-action="'+action+'" data-kind="'+esc(x.kind||'')+'" data-id="'+esc(type==='informe'?v.visitId:v.id)+'"><span>'+esc(dateText(x.date))+'</span><strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small></button>';
  }).join('');
  const body='<div class="eyr-history-header"><b>'+esc(c.name)+'</b><small>'+visits.length+' visitas · '+quotes.length+' presupuestos · '+remitos.length+' remitos · '+equipmentForClient(c.id).length+' equipos</small><p>'+esc([c.address,c.cuit].filter(Boolean).join(' · '))+'</p>'+clientPhoneLink(c)+'</div><div class="eyr-catalog-client-cta"><span>❄️ Equipos del cliente: <strong>'+equipmentForClient(c.id).length+'</strong></span><button class="btn btn-small btn-blue" data-action="client-equipment" data-id="'+esc(c.id)+'">Ver equipos</button></div><div class="eyr-history-timeline">'+(rows||empty('Sin antecedentes','Los servicios y documentos que vayas registrando se mostrarán aquí.'))+'</div><div class="form-actions"><button class="btn btn-blue" data-action="new-visit-client" data-id="'+esc(c.id)+'">+ Visita</button><button class="btn" data-action="quote-from-client" data-id="'+esc(c.id)+'">+ Presupuesto</button><button class="btn" data-action="remito-from-client" data-id="'+esc(c.id)+'">+ Remito</button></div>';
  modal('Historial técnico · '+c.name,body,true);
@@ -501,7 +579,7 @@ function field(name,label,value='',className='',type='text',more=''){return `<di
 function area(name,label,value='',className='',rows=4){return `<div class="field ${className}"><label for="f-${name}">${label}</label><textarea id="f-${name}" name="${name}" rows="${rows}">${esc(value)}</textarea></div>`}
 // Remitos de EYR: independientes de los presupuestos, con numeracion y copia local propias.
 function remitoTotal(r){return (r?.items||[]).reduce((sum,it)=>sum+Math.max(0,Number(it.qty)||0)*Math.max(0,moneyValue(it.unit)),0)}
-function remitoCard(r){const locked=window.EYRRemitoSignature?.signed(r);return `<div class="list-item"><div class="item-main"><strong>Remito N.º ${num(r.number)} · ${esc(r.client||'Sin cliente')}</strong><small>Emitido el ${dateText(r.date)} · ORIGINAL + DUPLICADO${locked?' · ✍️ Firmado':''}</small><small><b>${fmt(remitoTotal(r))}</b> · ${(r.items||[]).length} concepto(s)</small></div><div class="item-actions"><button class="btn btn-small" data-action="preview-remito" data-id="${esc(r.id)}">Vista previa</button><button class="btn btn-small btn-blue" data-action="pdf-remito" data-id="${esc(r.id)}">PDF ↓</button><button class="btn btn-small" data-action="view-remito" data-id="${esc(r.id)}">👁 Ver PDF</button><button class="btn btn-small btn-blue" data-action="share-remito" data-id="${esc(r.id)}">↗ Enviar</button>${r.sourceQuoteId?`<button class="btn btn-small" data-action="preview-quote" data-id="${esc(r.sourceQuoteId)}">📄 Presupuesto</button>`:""}<button class="btn btn-small btn-primary" data-action="signature-open" data-id="${esc(r.id)}">${locked?"✓ Ver firma":"✍️ Solicitar firma"}</button>${locked?"":`<button class="btn btn-small" data-action="edit-remito" data-id="${esc(r.id)}">Editar</button>`}<button class="btn btn-small" data-action="duplicate-remito" data-id="${esc(r.id)}">Duplicar</button>${locked?"":`<button class="btn btn-small btn-danger" data-action="delete-remito" data-id="${esc(r.id)}">Eliminar</button>`}</div></div>`}
+function remitoCard(r){const locked=window.EYRRemitoSignature?.signed(r);return `<div class="list-item"><div class="item-main"><strong>Remito N.º ${num(r.number)} · ${esc(r.client||'Sin cliente')}</strong><small>Emitido el ${dateText(r.date)} · ORIGINAL + DUPLICADO${locked?' · ✍️ Firmado':''}</small><small><b>${fmt(remitoTotal(r))}</b> · ${(r.items||[]).length} concepto(s)</small></div><div class="item-actions"><button class="btn btn-small" data-action="preview-remito" data-id="${esc(r.id)}">Vista previa</button><button class="btn btn-small btn-blue" data-action="pdf-remito" data-id="${esc(r.id)}">PDF ↓</button><button class="btn btn-small" data-action="view-remito" data-id="${esc(r.id)}">👁 Ver PDF</button><button class="btn btn-small btn-blue" data-action="share-remito" data-id="${esc(r.id)}">↗ Enviar</button>${collectionButton('remito',r.id)}${r.sourceQuoteId?`<button class="btn btn-small" data-action="preview-quote" data-id="${esc(r.sourceQuoteId)}">📄 Presupuesto</button>`:""}<button class="btn btn-small btn-primary" data-action="signature-open" data-id="${esc(r.id)}">${locked?"✓ Ver firma":"✍️ Solicitar firma"}</button>${locked?"":`<button class="btn btn-small" data-action="edit-remito" data-id="${esc(r.id)}">Editar</button>`}<button class="btn btn-small" data-action="duplicate-remito" data-id="${esc(r.id)}">Duplicar</button>${locked?"":`<button class="btn btn-small btn-danger" data-action="delete-remito" data-id="${esc(r.id)}">Eliminar</button>`}</div></div>`}
 function remitos(){let arr=[...(db.remitos||[])].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||''));if(search)arr=arr.filter(r=>(r.client+' '+r.cuit+' '+r.address+' '+r.number+' '+(r.items||[]).map(i=>i.description).join(' ')).toLowerCase().includes(search.toLowerCase()));return `${headings('Remitos','Documentos claros, con total automático y dos copias en un solo PDF.','<button class="btn btn-primary" data-action="new-remito">+ Nuevo remito</button>')}<section class="panel remitos-list"><div class="remito-intro"><span class="remito-stamp">📦 REMITO</span><div><strong>Original y duplicado</strong><p>La aplicación conserva el historial de los remitos; cada PDF incluye las dos versiones y las firmas de conformidad.</p></div></div><div class="searchbar"><input id="search-list" placeholder="Buscar remito, cliente o trabajo" value="${esc(search)}" aria-label="Buscar remitos"></div><div id="list-results">${arr.length?`<div class="item-list">${arr.map(remitoCard).join('')}</div>`:empty('Todavía no hay remitos','Creá el primero para generar un PDF con ORIGINAL y DUPLICADO.')}</div></section>`}
 function newRemitoDraft(){return {sourceQuoteId:'',visitId:'',id:null,number:Math.max(0,Number(db.settings.lastRemitoNumber)||0)+1,date:isoToday(),clientId:'',client:'',cuit:'',address:'',iva:'',items:[{qty:1,description:'',unit:0}]}}
 function openRemito(id,clientId){closeModal();const old=(db.remitos||[]).find(x=>x.id===id);if(old&&window.EYRRemitoSignature?.signed(old)){toast('Este remito ya está firmado. Para modificar el trabajo, duplicá el remito y emití uno nuevo.');return;}remitoDraft=old?JSON.parse(JSON.stringify(old)):newRemitoDraft();if(clientId)applyRemitoClient(remitoDraft,clientId);rememberScreen();page='editar-remito';render();scrollTo({top:0,behavior:'instant'})}
@@ -560,7 +638,7 @@ function quoteForm(){const q=draft;if(window.EYRQuoteModern?.isModern(q))return 
  <aside class="side-help"><h3>✦ Presupuesto EYR</h3><p>El logo y los datos comerciales se añaden automáticamente. Podés elegir un precio único, mostrar importes por rubro o detallar cada material.</p><p><b>Para compartir:</b> generá el PDF y envialo por WhatsApp o correo desde tu teléfono.</p><p><b>Sin conexión:</b> los datos se guardan únicamente en este navegador. Recordá exportar una copia de seguridad.</p></aside></div>`}
 function grabDraft(){if(!draft)return;const form=$('#quote-form');if(!form)return;const fields=['date','clientId','client','visitId','title','cuit','phone','address','globalPrice','validity','advance','conditions','exclusions','observations','status'];for(const key of fields){const el=form.elements.namedItem(key);if(el)draft[key]=el.value}window.EYRQuoteAssist?.capture(form,draft);if(form.querySelectorAll('[data-task]').length||!window.EYRQuoteModern?.aiMode(draft))draft.tasks=[...form.querySelectorAll('[data-task]')].map(el=>el.value);let items={};for(const el of form.querySelectorAll('[data-item]')){let i=+el.dataset.item;items[i]??={...(draft.items||[])[i]};items[i][el.dataset.key]=el.value}if(Object.keys(items).length)draft.items=Object.values(items);}
 function validateQuote(q){if(window.EYRQuoteModern?.aiMode(q)&&q.formalPriceMode==='items'&&(!q.items?.length||q.items.some(x=>!String(x.description||'').trim()||x.unit===''||x.unit==null))){toast('Completá los precios de cada trabajo.');return false}if(!String(q.client||'').trim()){toast('Ingresá el nombre del cliente.');$('#f-client')?.focus();return false}if(window.EYRQuoteModern?.isModern(q)){if(q.mode==='simple'&&q.simplePriceMode==='global'){if(!(q.tasks||[]).some(x=>String(x||'').trim())){toast('Describí al menos un trabajo para el precio global.');$('#task-rows input')?.focus();return false}}else if(q.mode==='formal'&&q.formalPriceMode==='global'){if(!String(q.title||'').trim()&&!(q.tasks||[]).some(x=>String(x||'').trim())){toast('Completá la descripción del servicio formal.');return false}}else if(!(q.items||[]).some(x=>String(x.description||'').trim())){toast('Agregá al menos un trabajo o concepto económico.');$('#item-rows input')?.focus();return false}if(q.mode==='formal'&&!String(q.title||'').trim()&&!(q.tasks||[]).some(t=>String(t).trim())){toast('Describí el servicio o su alcance.');return false}}else if(!quoteTasks(q).length){toast('Agregá al menos una tarea en la descripción del trabajo.');$('#task-rows input')?.focus();return false}if(!q.date){toast('Ingresá una fecha.');return false}return true}
-function persistQuote(){grabDraft();if(!validateQuote(draft))return null;const q=JSON.parse(JSON.stringify(draft));q.globalPrice=Math.max(0,moneyValue(q.globalPrice));q.validity=Math.max(0,price(q.validity));q.advance=Math.max(0,Math.min(100,price(q.advance)));q.tasks=window.EYRQuoteModern?.isModern(q)?((q.mode==='formal'||q.simplePriceMode==='global')?(q.tasks||[]).map(t=>String(t||'').trim()).filter(Boolean):[]):quoteTasks(q);if(!window.EYRQuoteModern?.isModern(q))delete q.title;q.items=(q.items||[]).filter(x=>String(x.description||'').trim()).map(x=>({description:x.description.trim(),category:x.category||'otros',qty:Math.max(0,price(x.qty)),unit:Math.max(0,moneyValue(x.unit))}));if(!q.id){q.number=Math.max(Number(db.settings.lastNumber)||0,...db.quotes.map(x=>Number(x.number)||0))+1;q.id=uid();q.createdAt=new Date().toISOString();db.settings.lastNumber=Math.max(db.settings.lastNumber,q.number);db.quotes.push(q)}else{const i=db.quotes.findIndex(x=>x.id===q.id);if(i>=0)db.quotes[i]=q;else db.quotes.push(q)}q.updatedAt=new Date().toISOString();const i=db.quotes.findIndex(x=>x.id===q.id);db.quotes[i]=q;save();draft=JSON.parse(JSON.stringify(q));return q}
+function persistQuote(){grabDraft();if(!validateQuote(draft))return null;const q=JSON.parse(JSON.stringify(draft));const prior=db.quotes.find(x=>x.id===q.id);if(prior&&prior.status!==q.status)q.statusChangedAt=new Date().toISOString();q.globalPrice=Math.max(0,moneyValue(q.globalPrice));q.validity=Math.max(0,price(q.validity));q.advance=Math.max(0,Math.min(100,price(q.advance)));q.tasks=window.EYRQuoteModern?.isModern(q)?((q.mode==='formal'||q.simplePriceMode==='global')?(q.tasks||[]).map(t=>String(t||'').trim()).filter(Boolean):[]):quoteTasks(q);if(!window.EYRQuoteModern?.isModern(q))delete q.title;q.items=(q.items||[]).filter(x=>String(x.description||'').trim()).map(x=>({description:x.description.trim(),category:x.category||'otros',qty:Math.max(0,price(x.qty)),unit:Math.max(0,moneyValue(x.unit))}));if(!q.id){q.number=Math.max(Number(db.settings.lastNumber)||0,...db.quotes.map(x=>Number(x.number)||0))+1;q.id=uid();q.createdAt=new Date().toISOString();db.settings.lastNumber=Math.max(db.settings.lastNumber,q.number);db.quotes.push(q)}else{const i=db.quotes.findIndex(x=>x.id===q.id);if(i>=0)db.quotes[i]=q;else db.quotes.push(q)}q.updatedAt=new Date().toISOString();const i=db.quotes.findIndex(x=>x.id===q.id);db.quotes[i]=q;save();draft=JSON.parse(JSON.stringify(q));return q}
 function modal(title,body,large=false){$('#modal-root').innerHTML=`<div class="modal-backdrop" data-action="backdrop-close"><div class="modal ${large?'large':''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-head"><h2>${esc(title)}</h2><button class="close" data-action="close-modal" aria-label="Cerrar">×</button></div>${body}</div></div>`}
 function closeModal(){$('#modal-root').innerHTML=''}
 function clientModal(id){const c=db.clients.find(x=>x.id===id)||{id:'',name:'',phone:'',cuit:'',iva:'',address:'',notes:''};modal(c.id?'Editar cliente':'Nuevo cliente',`<form id="client-form" data-id="${c.id}"><div class="form-grid">${field('name','Nombre / razón social',c.name,'full','text','required')}${field('phone','Teléfono',c.phone)}${field('cuit','CUIT / DNI',c.cuit)}${field('iva','Condición frente al IVA (opcional)',c.iva||'')}${field('address','Domicilio',c.address,'full')}${area('notes','Observaciones internas',c.notes,'full',3)}</div><div class="form-actions"><button type="button" class="btn" data-action="close-modal">Cancelar</button><button class="btn btn-primary" type="submit">Guardar cliente</button></div></form>`)}
@@ -574,8 +652,8 @@ function visitWorkspace(id){
  const linkedQuotes=db.quotes.filter(q=>q.visitId===v.id);
  const linkedRemitos=(db.remitos||[]).filter(r=>r.visitId===v.id);
  const report=(db.reports||[]).find(r=>r.visitId===v.id);
- const qLinks=linkedQuotes.map(q=>'<div class="eyr-visit-doc"><span>📄 Presupuesto '+num(q.number)+'<small>'+fmt(quoteTotal(q))+'</small></span><button class="btn btn-small" data-action="preview-quote" data-id="'+esc(q.id)+'">Ver</button><button class="btn btn-small" data-action="edit-quote" data-id="'+esc(q.id)+'">Editar</button></div>').join('');
- const rLinks=linkedRemitos.map(r=>'<div class="eyr-visit-doc"><span>📦 Remito '+num(r.number)+'<small>'+fmt(remitoTotal(r))+(r.signature?.signedAt?' · Firmado':'')+'</small></span><button class="btn btn-small" data-action="preview-remito" data-id="'+esc(r.id)+'">Ver</button><button class="btn btn-small" data-action="signature-open" data-id="'+esc(r.id)+'">'+(r.signature?.signedAt?'Ver firma':'Firmar')+'</button></div>').join('');
+ const qLinks=linkedQuotes.map(q=>'<div class="eyr-visit-doc"><span>📄 Presupuesto '+num(q.number)+'<small>'+fmt(quoteTotal(q))+'</small></span><button class="btn btn-small" data-action="preview-quote" data-id="'+esc(q.id)+'">Ver</button><button class="btn btn-small" data-action="edit-quote" data-id="'+esc(q.id)+'">Editar</button>'+((q.status==='aceptado'||q.collection)?collectionButton('quote',q.id):'')+'</div>').join('');
+ const rLinks=linkedRemitos.map(r=>'<div class="eyr-visit-doc"><span>📦 Remito '+num(r.number)+'<small>'+fmt(remitoTotal(r))+(r.signature?.signedAt?' · Firmado':'')+'</small></span><button class="btn btn-small" data-action="preview-remito" data-id="'+esc(r.id)+'">Ver</button><button class="btn btn-small" data-action="signature-open" data-id="'+esc(r.id)+'">'+(r.signature?.signedAt?'Ver firma':'Firmar')+'</button>'+collectionButton('remito',r.id)+'</div>').join('');
  return '<div class="eyr-visit-workspace">'+
  '<div class="eyr-workspace-top"><button class="btn btn-small" data-action="visit-back">← Volver</button><span>'+tag(v.status)+'</span></div>'+
  '<div class="eyr-visit-heading"><h1>'+esc(v.client||'Visita técnica')+'</h1><p>📅 '+esc(dateText(v.date))+' · '+esc(v.time||'Sin hora')+'</p>'+
@@ -594,6 +672,8 @@ function visitWorkspace(id){
  (v.status!=='realizada'?'<button class="btn btn-small btn-blue" data-action="visit-done" data-id="'+esc(v.id)+'">✓ Marcar realizada</button>':'<small>✓ Visita realizada</small>')+'</div>'+
  (address?'<p>📍 '+esc(address)+'</p>':'')+
  (eq?'<div class="eyr-visit-equipment"><span>❄️ '+esc(equipmentName(eq))+'</span><button class="btn btn-small" data-action="equipment-detail" data-id="'+esc(eq.id)+'">Ver equipo</button></div>':'<p>Equipo no asociado. Podés agregarlo desde la ficha del cliente.</p>')+
+ (v.status==='realizada'&&!v.maintenanceFor?'<div class="form-actions"><button class="btn btn-small" data-action="maintenance-open" data-id="'+esc(v.id)+'">🔔 Recordar mantenimiento</button></div>':'')+
+ (v.maintenanceFor?'<p class="footnote">Recordatorio de contacto, no es una visita confirmada.</p>':'')+
  (v.notes?'<details><summary>Notas internas</summary><p class="eyr-visit-notes">'+esc(v.notes)+'</p></details>':'')+
  (report?'<p>📷 '+(report.photos||[]).length+' foto(s) registradas'+(report.formal?' · Informe formal guardado':'')+'</p>':'')+'</section>'+
  ((qLinks||rLinks)?'<section class="panel eyr-visit-documents"><h2>Documentos de esta visita</h2>'+qLinks+rLinks+'</section>':'')+
@@ -833,6 +913,7 @@ function showMoreMenu(){
  '<div class="eyr-more-menu">'+
  '<button data-page="clientes">👥 <span>Clientes <small>Fichas, equipos e historial</small></span></button>'+
  '<button data-page="catalogo">📚 <span>Catálogo técnico <small>Modelos y fichas</small></span></button>'+
+ '<button data-action="collections-open">💰 <span>Cobros <small>Señas y saldos pendientes</small></span></button>'+
  '<button data-page="frecuentes">🛠️ <span>Trabajos frecuentes <small>Servicios guardados</small></span></button>'+
  '<button data-action="duo-open">📷 <span>Diagnóstico con fotos <small>Etiqueta + display</small></span></button>'+
  '<button data-action="work-open-error">⚠️ <span>Códigos de error <small>Consultar display</small></span></button>'+
@@ -842,6 +923,13 @@ function showMoreMenu(){
  '<button data-action="work-scan-qr">▦ <span>Escanear QR EYR <small>Identificación rápida</small></span></button></div>',true);
 }
 function handleAction(b,event){const a=b.dataset.action,id=b.dataset.id;
+ if(a==='collections-open'){collectionsModal();return;}
+ if(a==='collection-open'){collectionModal(b.dataset.kind,id);return;}
+ if(a==='collection-save'||a==='collection-full'){const r=collectionRecord(b.dataset.kind,id);if(!r)return;const value=a==='collection-full'?moneyDisplay(r.total):document.getElementById('eyr-paid')?.value;if(storeCollection(b.dataset.kind,id,value)){render();collectionsModal();toast('Cobro registrado.');}return;}
+ if(a==='quote-status-open'){quoteStatusModal(id);return;}
+ if(a==='quote-status-set'){const q=db.quotes.find(x=>x.id===id),s=b.dataset.status;if(q&&['borrador','enviado','aceptado','rechazado'].includes(s)){if(q.status!==s){q.status=s;q.statusChangedAt=new Date().toISOString();q.updatedAt=q.statusChangedAt;save();}closeModal();render();}return;}
+ if(a==='maintenance-open'){maintenanceModal(id);return;}
+ if(a==='maintenance-create'){const v=createMaintenance(id,Number(b.dataset.months));if(v){closeModal();render();toast('Recordatorio agendado: '+dateText(v.date));}return;}
  if(a==='document-voice'){startDocumentVoice(b.dataset.target);return;}
  if(a&&a.startsWith('ai-')&&a!=='ai-generate-quote'&&window.EYRAI?.handle(a,b))return;
  if(a==='ai-generate-quote'){generateQuoteAI();return;}
@@ -871,7 +959,7 @@ function handleAction(b,event){const a=b.dataset.action,id=b.dataset.id;
  }
  if(a==='open-more')return showMoreMenu();
  if(a==='visit-back')return returnToPreviousScreen();
- if(a==='visit-done'){const v=db.visits.find(x=>x.id===id);if(v){v.status='realizada';v.updatedAt=new Date().toISOString();save();render();toast('Visita marcada como realizada.')}return;}
+ if(a==='visit-done'){const v=db.visits.find(x=>x.id===id);if(v){v.status='realizada';v.completedAt=new Date().toISOString();v.updatedAt=v.completedAt;save();render();toast('Visita marcada como realizada.')}return;}
   if(a&&a.startsWith('signature-')&&window.EYRRemitoSignature?.handle(a,b))return;
   if(a&&a.startsWith('formal-')&&window.EYRFormalReport?.handle(a,b))return;
   if(a&&a.startsWith('peer-')&&window.EYRPeerSync?.handle(a,b))return;
@@ -919,7 +1007,7 @@ function handleAction(b,event){const a=b.dataset.action,id=b.dataset.id;
  if(a==='quick-calendar'){setPage('agenda');agendaView='calendario';calGoToday();calendarMode='mes';render();return}
   
  if(a==='remito-from-visit')return remitoFromVisit(id);if(a==='new-remito')return openRemito();if(a==='edit-remito')return openRemito(id);if(a==='remito-from-client')return openRemito(null,id);
- if(a==='duplicate-remito'){const original=db.remitos.find(x=>x.id===id);if(!original)return;remitoDraft=JSON.parse(JSON.stringify(original));delete remitoDraft.signature;remitoDraft.id=null;remitoDraft.createdAt=null;remitoDraft.number=Math.max(Number(db.settings.lastRemitoNumber)||0,...db.remitos.map(r=>Number(r.number)||0))+1;remitoDraft.date=isoToday();rememberScreen();page='editar-remito';render();scrollTo(0,0);return}
+ if(a==='duplicate-remito'){const original=db.remitos.find(x=>x.id===id);if(!original)return;remitoDraft=JSON.parse(JSON.stringify(original));delete remitoDraft.signature;delete remitoDraft.collection;remitoDraft.sourceQuoteId='';remitoDraft.id=null;remitoDraft.createdAt=null;remitoDraft.number=Math.max(Number(db.settings.lastRemitoNumber)||0,...db.remitos.map(r=>Number(r.number)||0))+1;remitoDraft.date=isoToday();rememberScreen();page='editar-remito';render();scrollTo(0,0);return}
  if(a==='delete-remito'){if(db.remitos.some(x=>x.id===id&&window.EYRRemitoSignature?.signed(x))){toast('Un remito firmado no se elimina desde la app.');return;}if(!confirm('¿Eliminar este remito?'))return;db.remitos=db.remitos.filter(r=>r.id!==id);save();render();return}
  if(a==='add-remito-item'){grabRemitoDraft();remitoDraft.items.push({qty:1,description:'',unit:0});render();return}
  if(a==='remove-remito-item'){grabRemitoDraft();remitoDraft.items.splice(Number(b.dataset.index),1);if(!remitoDraft.items.length)remitoDraft.items=[{qty:1,description:'',unit:0}];render();return}
@@ -953,7 +1041,7 @@ function handleAction(b,event){const a=b.dataset.action,id=b.dataset.id;
  if(a==='new-visit')return visitModal();if(a==='edit-visit')return visitModal(id);
  if(a==='delete-visit'){if(!confirm('¿Eliminar esta visita?'))return;window.EYRWorkshop?.onDeleteVisit(id);db.visits=db.visits.filter(x=>x.id!==id);save();closeModal();render();return}
  if(a==='delete-quote'){if(!confirm('¿Eliminar este presupuesto? Esta acción no se puede deshacer.'))return;db.quotes=db.quotes.filter(x=>x.id!==id);save();render();toast('Presupuesto eliminado.');return}
- if(a==='duplicate-quote'){openQuote(id);draft.id=null;draft.number=db.settings.lastNumber+1;draft.date=isoToday();draft.status='borrador';render();return}
+ if(a==='duplicate-quote'){openQuote(id);draft.id=null;draft.number=db.settings.lastNumber+1;draft.date=isoToday();draft.status='borrador';delete draft.collection;delete draft.statusChangedAt;draft.createdAt=null;render();return}
  if(a==='preview-quote')return quotePreview(db.quotes.find(x=>x.id===id));
  if(a==='pdf-quote')return printQuote(db.quotes.find(x=>x.id===id));
   if(a==='view-quote'||a==='share-quote'){const q=db.quotes.find(x=>x.id===id);if(q)printQuote(q,a==='view-quote'?'view':'share');return}
