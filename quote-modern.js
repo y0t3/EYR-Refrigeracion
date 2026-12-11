@@ -113,6 +113,17 @@ function render(q,env){
  '<button class="btn btn-blue" type="submit">Guardar presupuesto</button>'+
  '<button class="btn btn-primary" type="button" data-action="save-pdf-draft">Guardar y generar PDF</button></div></form></div>';
 }
+function globalWorkLines(q){
+ const clean=v=>String(v??'').trim();
+ const key=v=>clean(v).toLocaleLowerCase('es-AR').replace(/[.!]+$/,'');
+ const tasks=(Array.isArray(q.tasks)?q.tasks:[]).map(clean).filter(Boolean);
+ if(q.mode!=='formal')return tasks;
+ const title=clean(q.title),notes=clean(q.quoteAssistant?.notes||q.quoteAssistant?.detail);
+ const generic=/^(?:servicio|trabajo|presupuesto)(?:\s+t[eé]cnico)?(?:\s+(?:presupuestado|general))?\.?$/i.test(title);
+ const lines=title&&!generic?[title,...tasks]:tasks.length?tasks:notes?[notes]:title?[title]:[];
+ const seen=new Set();
+ return lines.filter(v=>{const k=key(v);if(seen.has(k))return false;seen.add(k);return true;});
+}
 function preview(q,settings,env){
  const f=env.fmt||fmt,number=String(q.number||0).padStart(4,'0');
  const simple=q.mode==='simple',global=globalMode(q);
@@ -122,7 +133,7 @@ function preview(q,settings,env){
  '<tbody>'+list+'</tbody></table>';
  const formalList=(q.tasks||[]).filter(Boolean);
  const amountRows=rows.map(x=>'<div class="detail-row"><span>'+esc(x.description)+(Number(x.qty)!==1?' × '+esc(x.qty):'')+'</span><strong>'+f(amount(x))+'</strong></div>').join('');
- const report=global?'<h3>Descripción del trabajo</h3><ul>'+(q.tasks||[]).filter(t=>String(t||'').trim()).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':
+ const report=global?'<h3>Descripción del trabajo</h3><ul>'+globalWorkLines(q).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':
  simple?'<h3>Descripción del trabajo</h3>'+table:
  '<h3>Descripción del trabajo</h3><p><b>Servicio:</b> '+esc(q.title||'Servicio técnico')+'</p>'+
  (formalList.length?'<p><b>Alcance de los trabajos:</b></p><ul>'+formalList.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'')+
@@ -211,5 +222,5 @@ function convert(from,next){
   from.mode='simple';
  }
 }
-window.EYRQuoteModern={isModern,render,preview,total,convert,changePriceMode,globalMode,aiMode,syncConcepts};
+window.EYRQuoteModern={isModern,render,preview,total,convert,changePriceMode,globalMode,aiMode,syncConcepts,globalWorkLines};
 })();

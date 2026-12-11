@@ -21,6 +21,17 @@ function n(x){return (+x).toFixed(2).replace(/0+$/,'').replace(/\.$/,'')||'0'}
 function color(c){return c.map(n).join(' ')}
 function measure(s,size,bold=false){if(typeof document!=='undefined'){const canvas=measure.canvas||(measure.canvas=document.createElement('canvas'));const cx=canvas.getContext('2d');cx.font=`${bold?'bold ':''}${size}px Helvetica,Arial,sans-serif`;return cx.measureText(String(s)).width}return String(s).length*size*(bold?.56:.52)}
 function splitLines(s,size,maxWidth,bold=false){const result=[];for(const para of String(s??'').replace(/\r/g,'').split('\n')){if(!para.trim()){result.push('');continue}let line='';for(let w of para.split(/\s+/).filter(Boolean)){let candidate=line?line+' '+w:w;if(measure(candidate,size,bold)<=maxWidth){line=candidate;continue}if(line){result.push(line);line=''}while(measure(w,size,bold)>maxWidth&&w.length>1){let k=w.length-1;while(k>1&&measure(w.slice(0,k),size,bold)>maxWidth)k--;result.push(w.slice(0,k));w=w.slice(k)}line=w}result.push(line)}return result}
+function globalWorkLines(q){
+ const clean=v=>String(v??'').trim();
+ const key=v=>clean(v).toLocaleLowerCase('es-AR').replace(/[.!]+$/,'');
+ const tasks=(Array.isArray(q.tasks)?q.tasks:[]).map(clean).filter(Boolean);
+ if(q.mode!=='formal')return tasks;
+ const title=clean(q.title),notes=clean(q.quoteAssistant?.notes||q.quoteAssistant?.detail);
+ const generic=/^(?:servicio|trabajo|presupuesto)(?:\s+t[eé]cnico)?(?:\s+(?:presupuestado|general))?\.?$/i.test(title);
+ const lines=title&&!generic?[title,...tasks]:tasks.length?tasks:notes?[notes]:title?[title]:[];
+ const seen=new Set();
+ return lines.filter(v=>{const k=key(v);if(seen.has(k))return false;seen.add(k);return true;});
+}
 function pdfQuote(q,company,total){
  const pages=[];let page=null,y=0;
  function op(s){page.ops.push(s)}
@@ -79,9 +90,14 @@ function pdfQuote(q,company,total){
    }
  }else if(q.mode==='formal'){
    title('Descripción del trabajo');
-   if(q.title)paragraph('Servicio: '+String(q.title),10,0,C.ink,true,16);
-   const scope=(q.tasks||[]).map(t=>String(t||'').trim()).filter(Boolean);
-   if(scope.length){y+=7;paragraph('Alcance de los trabajos:',10,0,C.ink,true,17);for(const task of scope)itemBullet(task);}
+   if(q.formalPriceMode==='global'){
+    const work=window.EYRQuoteModern?.globalWorkLines(q)||globalWorkLines(q);
+    for(const task of work)itemBullet(task);
+   }else{
+    if(q.title)paragraph('Servicio: '+String(q.title),10,0,C.ink,true,16);
+    const scope=(q.tasks||[]).map(t=>String(t||'').trim()).filter(Boolean);
+    if(scope.length){y+=7;paragraph('Alcance de los trabajos:',10,0,C.ink,true,17);for(const task of scope)itemBullet(task);}
+   }
    if(q.formalPriceMode!=='global'){
     y+=6;title('Detalle económico');
     for(const item of q.items||[]){if(!String(item.description||'').trim())continue;const qty=Number(item.qty)||1;tableRow(item.description+(qty!==1?' × '+qty:''),qty*amountValue(item.unit));}

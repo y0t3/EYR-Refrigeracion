@@ -33,6 +33,26 @@ const pdf=async(q,val)=>Buffer.from(await window.EYRcreatePDF(q,company,val).arr
  assert(pdfGlobal.includes('850.000'));
  assert(!pdfGlobal.includes('Importe'),'No deben aparecer importes individuales en global');
  assert(!pdfGlobal.includes('Detalle económico'),'No debe repetirse la sección económica en global');
+ // La IA devuelve solo un título para trabajos únicos; no es un error.
+ const previewEnv={fmt:e.fmt,dateLong:()=>'',dateText:()=>'',plusDays:()=>''};
+ const aiGlobal={...base,mode:'formal',quoteEntry:'ai',formalPriceMode:'global',globalPrice:250000,title:'Reemplazo del motor forzador',tasks:[],items:[],quoteAssistant:{notes:'Cambiar motor forzador'}};
+ assert.deepEqual(m.globalWorkLines(aiGlobal),['Reemplazo del motor forzador']);
+ const checkGlobal=async (doc,expected)=>{
+  const html=m.preview(doc,company,previewEnv);
+  const bytes=await pdf(doc,m.total(doc));
+  for(const text of expected){assert(html.includes(text),'Vista previa: '+text);assert(bytes.includes(text),'PDF: '+text);}
+  assert(html.includes('250.000')&&bytes.includes('250.000'));
+  assert(!html.includes('Detalle económico')&&!bytes.includes('Detalle econ\u00f3mico'));
+ };
+ await checkGlobal(aiGlobal,['Reemplazo del motor forzador']);
+ const several={...aiGlobal,title:'Instalación de equipo',tasks:['Retiro del equipo anterior','Realización de vacío']};
+ await checkGlobal(several,['Instalación de equipo','Retiro del equipo anterior','Realización de vacío']);
+ const fallback={...aiGlobal,title:'Servicio técnico',quoteAssistant:{notes:'Cambiar los burletes'}};
+ await checkGlobal(fallback,['Cambiar los burletes']);
+ assert.deepEqual(m.globalWorkLines({...aiGlobal,tasks:['Reemplazo del motor forzador.']}),['Reemplazo del motor forzador']);
+ const standalone=window.EYRQuoteModern;delete window.EYRQuoteModern;
+ assert((await pdf(aiGlobal,250000)).includes('Reemplazo del motor forzador'),'PDF autónomo conserva descripción');
+ window.EYRQuoteModern=standalone;
  const q=structuredClone(global);
  m.changePriceMode(q,'items');
  assert.equal(m.total(q),850000,'Al pasar a ítem conserva total');
