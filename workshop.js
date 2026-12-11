@@ -343,6 +343,7 @@ async function removePhoto(id){
  catch(e){hooks.toast('No se pudo eliminar la foto');}
 }
 function onNativeVoice(value){
+ if(window.EYRDocumentVoiceResult?.(value))return;
  if(active?.mode!=='report')return;
  if(value?.error){hooks.toast(String(value.error));return;}
  if(value?.cancelled)return;
