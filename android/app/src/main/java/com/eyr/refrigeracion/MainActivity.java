@@ -502,7 +502,8 @@ public class MainActivity extends Activity {
             Intent intent=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"es-AR");
-            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
+            // Permitir reconocimiento en línea o local según disponibilidad del servicio.
+            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,false);
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1);
             intent.putExtra(RecognizerIntent.EXTRA_PROMPT,"Dictá las observaciones del trabajo");
             startActivityForResult(intent,WORK_VOICE);
@@ -702,7 +703,11 @@ public class MainActivity extends Activity {
             if(result==RESULT_OK&&data!=null){
                 ArrayList<String> found=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
                 dispatchWorkshop("onNativeVoice",workResult("text",found!=null&&!found.isEmpty()?found.get(0):"",null,false));
-            }else dispatchWorkshop("onNativeVoice",workResult("text","",null,true));
+            }else if(result==RESULT_CANCELED){
+                dispatchWorkshop("onNativeVoice",workResult("text","",null,true));
+            }else{
+                dispatchWorkshop("onNativeVoice",workResult("text","","No se pudo completar el dictado. Podés usar el micrófono del teclado.",false));
+            }
             return;
         }
         if(code==WORK_PHOTO_CAMERA||code==WORK_PHOTO_PICK){
