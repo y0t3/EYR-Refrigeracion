@@ -9,11 +9,14 @@ assert(Math.abs(k-.004)<1e-9);
 assert.equal(p.scale([[0,0],[0,0]],80,1000,500),null);
 assert.equal(p.scale(ref,-80,1000,500),null);
 assert(Math.abs(p.segments([[0,0],[.5,0],[.5,.5]],1000,500,k).reduce((a,b)=>a+b,0)-3)<1e-9);
+const independent=p.freeDistances([[0,0],[.1,0],[.8,.8],[.8,.9],[.5,.5]],1000,500,.01);
+assert.equal(independent.length,2,'El quinto punto incompleto no cuenta');
+assert(Math.abs(independent[0]-1)<1e-9);assert(Math.abs(independent[1]-.5)<1e-9);
 assert(p.pointOK([500,900]));assert(!p.pointOK([1001,0]));assert(!p.pointOK(['0',0]));
 let markup='',calls=0;const db={visits:[{id:'v1',equipmentId:'e1'}],equipment:[{id:'e1',brand:'Surrey',model:'TEST'}]};
 p.init({getDB:()=>db,modal:(t,h)=>markup=h,toast(){},confirm:()=>true});
 p.open('v1');assert(markup.includes('Sugerir ubicaciones'));assert(markup.includes('Surrey TEST'));
-p.handle('plan-mode',{dataset:{mode:'measure'}});assert(markup.includes('Tomar medidas'));assert(markup.includes('sin corrección de perspectiva'));p.close();
+p.handle('plan-mode',{dataset:{mode:'measure'}});assert(markup.includes('Tomar medidas'));assert(markup.includes('Medición libre'));assert(markup.includes('Medir recorrido'));assert(markup.includes('Cámara en vivo'));assert(markup.includes('sin corrección de perspectiva'));p.close();
 (async()=>{
  const {default:worker}=await import(pathToFileURL(path.resolve('worker/eyr-ai/src/index.mjs')));
  const env={GEMINI_API_KEY:'test-key',EYR_ACCESS_CODE:'test-code-123456',GEMINI_MODEL:'gemini-3.5-flash-lite'};

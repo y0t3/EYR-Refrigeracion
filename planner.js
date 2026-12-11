@@ -11,7 +11,7 @@ function open(id,mode='plan'){
  if(!hooks)return;
  const visit=hooks.getDB().visits.find(v=>v.id===id);
  const eq=visit&&hooks.getDB().equipment.find(e=>e.id===visit.equipmentId);
- session={id:visit?.id||'',mode:mode==='measure'?'measure':'plan',priority:'balance',notes:'',equipment:eq?[eq.brand,eq.model].filter(Boolean).join(' '):'',photos:{},view:'interior',result:null,selected:0,busy:false,reference:[],route:[],cm:'',refReady:false,markMode:'ref'};
+ session={id:visit?.id||'',mode:mode==='measure'?'measure':'plan',priority:'balance',notes:'',equipment:eq?[eq.brand,eq.model].filter(Boolean).join(' '):'',photos:{},view:'interior',result:null,selected:0,busy:false,reference:[],route:[],free:[],ar:[],cm:'',refReady:false,markMode:'ref',measureKind:'free'};
  if(visit?.installationPlan){const old=visit.installationPlan;session.notes=clean(old.notes);session.equipment=clean(old.equipment)||session.equipment;session.saved=old;}
  render();
 }
@@ -25,6 +25,7 @@ function scale(ref,cm,w,h){
  const px=distance(ref[0],ref[1],w,h);return px>=12?cm/100/px:null;
 }
 function segments(points,w,h,k){return points.slice(1).map((p,i)=>distance(points[i],p,w,h)*k);}
+function freeDistances(points,w,h,k){const out=[];for(let i=1;i<points.length;i+=2)out.push(distance(points[i-1],points[i],w,h)*k);return out;}
 const meters=n=>Number(n).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
 function totalRoute(s){const p=s.photos.measure;if(!p||!s.refReady)return null;const k=scale(s.reference,Number(String(s.cm).replace(',','.')),p.w,p.h);if(k===null||s.route.length<2)return null;return segments(s.route,p.w,p.h,k).reduce((a,b)=>a+b,0);}
 function photoCard(slot,label){
@@ -70,19 +71,34 @@ function measureSVG(s,p){
    if(isRoute&&k!==null){const value=meters(distance(prev,v,p.w,p.h)*k);line+='<text x="'+((x1+x)/2)+'" y="'+((y1+y)/2-r*1.2)+'" fill="white" stroke="#132a40" paint-order="stroke" stroke-width="'+r*.35+'" font-size="'+r*2.7+'" text-anchor="middle" font-weight="bold">'+esc(value)+'</text>';}}
   return line+'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+color+'" stroke="white" stroke-width="2" vector-effect="non-scaling-stroke"/>';
  }).join('');
- return draw(s.reference,'#55c6ff',false)+draw(s.route,'#ffb938',true);
+ return draw(s.reference,'#55c6ff',false)+(s.measureKind==='free'?Array.from({length:Math.ceil(s.free.length/2)},(_,i)=>draw(s.free.slice(i*2,i*2+2),'#73e5b7',true)).join(''):draw(s.route,'#ffb938',true));
+}
+function savedMeasureText(m){
+ if(!m)return '';
+ if(Array.isArray(m.distances))return (m.method==='arcore'?'Cámara en vivo: ':'Medidas independientes: ')+m.distances.map(meters).join(' · ');
+ return 'Recorrido: '+meters(m.meters);
 }
 function measureBody(){
  const s=session,p=s.photos.measure,sum=totalRoute(s);
- return '<section class="eyr-plan-box"><h3>1. Foto de frente</h3><p>Elegí una pared y una referencia de medida real en el mismo plano (por ejemplo, el ancho de una puerta medido con cinta). No sirve para distancias en profundidad ni entre paredes.</p>'+
+ const k=p&&s.refReady?scale(s.reference,Number(String(s.cm).replace(',','.')),p.w,p.h):null;
+ const free=k!==null&&p?freeDistances(s.free,p.w,p.h,k):[];
+ let arSupport='no';try{arSupport=window.EYRAndroid?.arMeasureAvailability?.()||'no';}catch(e){}
+ const tabs='<div class="eyr-plan-buttons">'+[['free','Medición libre'],['route','Medir recorrido'],['ar','Cámara en vivo']].map(([id,label])=>'<button class="btn '+(s.measureKind===id?'btn-blue':'')+'" data-action="plan-measure-kind" data-kind="'+id+'">'+label+'</button>').join('')+'</div>';
+ if(s.measureKind==='ar')return '<section class="eyr-plan-box"><h3>Medidor EYR</h3>'+tabs+
+ '<p>Medí entre dos puntos sin referencia. Mové el celular suavemente hasta que detecte una superficie; apuntá y marcá cada extremo.</p>'+
+ (arSupport==='no'?'<p class="eyr-plan-warning">La cámara en vivo no está disponible en este dispositivo. Usá la medición por foto.</p>':'<button class="btn btn-primary" data-action="plan-ar-open">📷 '+(arSupport==='checking'?'Comprobar compatibilidad y abrir':'Abrir medidor con cámara')+'</button>')+
+ (s.ar.length?'<div class="eyr-plan-total"><small>Medidas independientes · estimadas</small>'+s.ar.map((n,i)=>'<strong>Medida '+(i+1)+': '+esc(meters(n))+'</strong>').join('')+'</div>'+(s.id?'<button class="btn btn-blue" data-action="plan-save-measure">Guardar medidas en visita</button>':''):'')+
+ '<p class="eyr-plan-warning">La realidad aumentada es orientativa. Confirmá las medidas con cinta antes de cortar o comprar materiales.</p></section>';
+ return '<section class="eyr-plan-box"><h3>Medidor EYR</h3>'+tabs+'<h3>1. Foto de frente</h3><p>Elegí una pared y una referencia de medida real en el mismo plano (por ejemplo, el ancho de una puerta medido con cinta). No sirve para distancias en profundidad ni entre paredes.</p>'+
  photoCard('measure','Pared')+(p?'<h3>2. Marcá los dos extremos de la referencia</h3>'+
- '<div class="eyr-plan-buttons"><button class="btn '+(s.markMode==='ref'?'btn-blue':'')+'" data-action="plan-ref">Marcar referencia</button><button class="btn '+(s.markMode==='route'?'btn-blue':'')+'" data-action="plan-route" '+(!s.refReady?'disabled':'')+'>Marcar recorrido</button></div>'+
+ '<div class="eyr-plan-buttons"><button class="btn '+(s.markMode==='ref'?'btn-blue':'')+'" data-action="plan-ref">Marcar referencia</button><button class="btn '+(s.markMode==='route'?'btn-blue':'')+'" data-action="plan-route" '+(!s.refReady?'disabled':'')+'>'+ (s.measureKind==='free'?'Marcar medidas':'Marcar recorrido')+'</button></div>'+
  imgMarkup(p,measureSVG(s,p),'plan-measure-map')+
  '<div class="field"><label>Medida real de la referencia (cm)</label><input id="plan-cm" type="text" inputmode="decimal" maxlength="12" placeholder="Ej.: 80" value="'+esc(s.cm)+'"></div><button class="btn btn-blue" data-action="plan-calibrate">Confirmar referencia</button>'+
- '<p>'+(!s.refReady?'Marcá dos puntos azules y completá los centímetros.':'3. Tocá los puntos del recorrido, en orden. Amarillo: tramos a medir.')+'</p>'+
- '<div class="eyr-plan-buttons"><button class="btn btn-small" data-action="plan-undo">Deshacer punto</button><button class="btn btn-small" data-action="plan-clear-route">Limpiar recorrido</button></div>'+
- (sum!==null?'<div class="eyr-plan-total"><small>Recorrido estimado · '+(s.route.length-1)+' tramo(s)</small><strong>'+esc(meters(sum))+'</strong></div>':'')+
- (sum!==null&&s.id?'<button class="btn btn-blue" data-action="plan-save-measure">Guardar medida en visita</button>':''):'')+
+ '<p>'+(!s.refReady?'Marcá dos puntos azules y completá los centímetros.':s.measureKind==='free'?'3. Marcá dos puntos verdes por medida. El tercer punto empieza otra medida independiente.':'3. Tocá los puntos del recorrido, en orden. Amarillo: tramos a medir.')+'</p>'+
+ '<div class="eyr-plan-buttons"><button class="btn btn-small" data-action="plan-undo">Deshacer punto</button><button class="btn btn-small" data-action="plan-clear-route">Limpiar '+(s.measureKind==='free'?'medidas':'recorrido')+'</button></div>'+
+ (s.measureKind==='free'&&free.length?'<div class="eyr-plan-total"><small>Medidas independientes · estimadas</small>'+free.map((n,i)=>'<strong>Medida '+(i+1)+': '+esc(meters(n))+'</strong>').join('')+'</div>':'')+
+ (s.measureKind==='route'&&sum!==null?'<div class="eyr-plan-total"><small>Recorrido estimado · '+(s.route.length-1)+' tramo(s)</small><strong>'+esc(meters(sum))+'</strong></div>':'')+
+ ((s.measureKind==='free'?free.length>0:sum!==null)&&s.id?'<button class="btn btn-blue" data-action="plan-save-measure">Guardar en visita</button>':''):'')+
  '<p class="eyr-plan-warning">Estimación proporcional, sin corrección de perspectiva. Confirmá con cinta antes de cortar o comprar caños. No mide en 3D.</p></section>';
 }
 function render(){
@@ -97,15 +113,15 @@ function render(){
  '<p class="eyr-plan-warning">Al consultar se envían las fotos comprimidas a Gemini mediante el servicio EyR. Evitá personas, documentos y datos personales. Las fotos no se guardan ni sincronizan en EyR.</p>'+
  '<button class="btn btn-primary eyr-plan-main" data-action="plan-analyze" '+(s.busy?'disabled':'')+'>'+(s.busy?'Analizando…':'✨ Sugerir ubicaciones')+'</button></section>'+results())+
  (s.saved?'<details class="eyr-plan-box"><summary>Última planificación guardada</summary><p>'+esc(s.saved.title||'')+'</p><p>'+esc(s.saved.description||'')+'</p><p>'+esc(s.saved.checks||'')+'</p></details>':'')+
- (s.id&&hooks.getDB().visits.find(v=>v.id===s.id)?.installationMeasure?'<p>Última medida guardada: '+esc(meters(hooks.getDB().visits.find(v=>v.id===s.id).installationMeasure.meters))+' (estimada)</p>':'')+
+ (s.id&&hooks.getDB().visits.find(v=>v.id===s.id)?.installationMeasure?'<p>Última medida guardada: '+esc(savedMeasureText(hooks.getDB().visits.find(v=>v.id===s.id).installationMeasure))+' (estimada)</p>':'')+
  '<input id="plan-file" type="file" accept="image/*" hidden><button class="btn" data-action="close-modal">Cerrar</button></div>',true);
  const map=document.getElementById('plan-measure-map');
  if(map)map.addEventListener('click',e=>{
   if(!session||session.mode!=='measure')return;capture();
   const r=map.getBoundingClientRect();if(!r.width||!r.height)return;
   const point=[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))];
-  if(s.markMode==='ref'){if(s.reference.length===2)s.reference=[];s.reference.push(point);s.refReady=false;s.route=[];}
-  else if(s.route.length<30)s.route.push(point);
+  if(s.markMode==='ref'){if(s.reference.length===2)s.reference=[];s.reference.push(point);s.refReady=false;s.route=[];s.free=[];}
+  else if(s.measureKind==='free'){if(s.free.length<30)s.free.push(point);}else if(s.route.length<30)s.route.push(point);
   render();
  });
 }
@@ -122,7 +138,7 @@ async function decodePhoto(url){
 async function acceptPhoto(target,url){
  try{const photo=await decodePhoto(url);if(session!==target.s)return;
   capture();session.photos[target.slot]=photo;session.result=null;
-  if(target.slot==='measure'){session.reference=[];session.route=[];session.refReady=false;session.markMode='ref';}
+  if(target.slot==='measure'){session.reference=[];session.route=[];session.free=[];session.refReady=false;session.markMode='ref';}
   render();
  }catch(e){if(session===target.s)hooks.toast(e.message);}
 }
@@ -162,6 +178,8 @@ function handle(a,b){
  capture();const s=session,slot=b.dataset.slot;
  if(s.busy&&!['plan-view','plan-option'].includes(a)){hooks.toast('Hay un análisis en curso.');return true;}
  if(a==='plan-mode'){s.mode=b.dataset.mode;render();return true;}
+ if(a==='plan-measure-kind'){if(['free','route','ar'].includes(b.dataset.kind)){s.measureKind=b.dataset.kind;s.markMode=s.refReady?'route':'ref';render();}return true;}
+ if(a==='plan-ar-open'){try{window.EYRAndroid?.openArMeasure?.();}catch(e){hooks.toast('No se pudo abrir el medidor.');}return true;}
  if(a==='plan-priority'){s.priority=b.dataset.value;s.result=null;render();return true;}
  if(a==='plan-photo'){
   if(!['interior','exterior','measure'].includes(slot))return true;
@@ -170,7 +188,7 @@ function handle(a,b){
   else{const input=document.getElementById('plan-file');pending={s,slot,source:'file'};if(b.dataset.source==='camera')input.setAttribute('capture','environment');else input.removeAttribute('capture');input.click();}
   return true;
  }
- if(a==='plan-remove'){delete s.photos[slot];s.result=null;if(slot==='measure'){s.reference=[];s.route=[];s.refReady=false;s.markMode='ref';}if(slot==='exterior')s.view='interior';render();return true;}
+ if(a==='plan-remove'){delete s.photos[slot];s.result=null;if(slot==='measure'){s.reference=[];s.route=[];s.free=[];s.refReady=false;s.markMode='ref';}if(slot==='exterior')s.view='interior';render();return true;}
  if(a==='plan-analyze'){analyze();return true;}
  if(a==='plan-view'){s.view=slot;render();return true;}
  if(a==='plan-option'){s.selected=Number(b.dataset.index)||0;render();return true;}
@@ -180,10 +198,10 @@ function handle(a,b){
   const p=s.photos.measure;if(!p||scale(s.reference,Number(String(s.cm).replace(',','.')),p.w,p.h)===null){hooks.toast('Marcá dos puntos separados y una medida real válida.');return true;}
   s.refReady=true;s.markMode='route';render();return true;
  }
- if(a==='plan-undo'){if(s.markMode==='ref'){s.reference.pop();s.refReady=false;s.route=[];}else s.route.pop();render();return true;}
- if(a==='plan-clear-route'){s.route=[];render();return true;}
+ if(a==='plan-undo'){if(s.markMode==='ref'){s.reference.pop();s.refReady=false;s.route=[];s.free=[];}else if(s.measureKind==='free')s.free.pop();else s.route.pop();render();return true;}
+ if(a==='plan-clear-route'){if(s.measureKind==='free')s.free=[];else s.route=[];render();return true;}
  const v=hooks.getDB().visits.find(v=>v.id===s.id);
- if(a==='plan-save-measure'){const sum=totalRoute(s);if(v&&sum!==null){v.installationMeasure={meters:Math.round(sum*100)/100,method:'photo-reference',updatedAt:new Date().toISOString()};hooks.saveDB();hooks.toast('Medida estimada guardada.');render();}return true;}
+ if(a==='plan-save-measure'){const sum=totalRoute(s),p=s.photos.measure,k=p&&s.refReady?scale(s.reference,Number(String(s.cm).replace(',','.')),p.w,p.h):null;const vals=s.measureKind==='ar'?s.ar:s.measureKind==='free'&&k!==null&&p?freeDistances(s.free,p.w,p.h,k):[];const round=n=>Math.round(n*100)/100;const data=s.measureKind==='route'&&sum!==null?{meters:round(sum),method:'photo-reference'}:vals.length?{distances:vals.map(round),method:s.measureKind==='ar'?'arcore':'photo-free'}:null;if(v&&data){v.installationMeasure={...data,updatedAt:new Date().toISOString()};hooks.saveDB();hooks.toast('Medida estimada guardada.');render();}return true;}
  const o=s.result?.options[s.selected];
  if((a==='plan-save'||a==='plan-quote')&&o){
   const description=[o.title,o.interior,o.exterior].filter(Boolean).join('. ');
@@ -193,5 +211,6 @@ function handle(a,b){
  }
  return true;
 }
-window.EYRPlanner={init,open,close,handle,onNativePhoto,fileChange,distance,scale,segments,totalRoute,pointOK};
+function onArResult(value){if(!session||session.mode!=='measure'||session.measureKind!=='ar')return;if(value?.error){hooks.toast(value.error);return;}if(value?.cancelled)return;session.ar=Array.isArray(value?.distances)?value.distances.filter(n=>typeof n==='number'&&Number.isFinite(n)&&n>0&&n<=100).slice(0,15):[];render();}
+window.EYRPlanner={init,open,close,handle,onNativePhoto,onArResult,fileChange,distance,scale,segments,freeDistances,totalRoute,pointOK};
 })();

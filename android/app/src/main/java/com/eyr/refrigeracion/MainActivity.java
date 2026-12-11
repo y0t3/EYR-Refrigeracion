@@ -76,6 +76,8 @@ public class MainActivity extends Activity {
     private static final int WORK_PHOTO_CAMERA = 38;
     private static final int WORK_PHOTO_PICK = 39;
     private static final int WORK_VOICE = 40;
+    private static final int AR_MEASURE=41, CAMERA_LABEL=211, CAMERA_WORK=212;
+    private String pendingCameraSource="";
     private WebView webView;
     private NearbySyncManager nearbySync;
     private ImageView startupImage;
@@ -294,6 +296,7 @@ public class MainActivity extends Activity {
         if(!source.matches("(camera|gallery|error-camera|error-gallery|qr-camera|qr-gallery|duo-label-camera|duo-label-gallery|duo-error-camera|duo-error-gallery)"))return;
         labelScanSource=source;
         final boolean useCamera=source.endsWith("camera");
+        if(useCamera&&checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){pendingCameraSource=source;requestPermissions(new String[]{Manifest.permission.CAMERA},CAMERA_LABEL);return;}
         labelScanRequested=true;
         try {
             if(useCamera){
@@ -434,6 +437,7 @@ public class MainActivity extends Activity {
     private void startWorkPhoto(String source){
         if(workPhotoRequested)return;
         if(!"camera".equals(source)&&!"gallery".equals(source))return;
+        if("camera".equals(source)&&checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.CAMERA},CAMERA_WORK);return;}
         workPhotoRequested=true;
         try{
             if("camera".equals(source)){
@@ -586,6 +590,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void nearbyStop(){
             runOnUiThread(()->{if(nearbySync!=null)nearbySync.stop();});
         }
+        @JavascriptInterface public String arMeasureAvailability(){
+            try{com.google.ar.core.ArCoreApk.Availability a=com.google.ar.core.ArCoreApk.getInstance().checkAvailability(MainActivity.this);
+                return a.isSupported()?"yes":a.isTransient()?"checking":"no";
+            }catch(Exception|LinkageError e){return "no";}
+        }
+        @JavascriptInterface public void openArMeasure(){runOnUiThread(()->{
+            try{startActivityForResult(new Intent(MainActivity.this,ArMeasureActivity.class),AR_MEASURE);}
+            catch(Exception|LinkageError e){dispatchArResult(null,"No se pudo abrir la cámara en vivo.",false);}
+        });}
         @JavascriptInterface public void startVoiceInput(){runOnUiThread(MainActivity.this::beginVoiceInput);}
         @JavascriptInterface public void generateEquipmentQR(String equipmentId){makeEquipmentQR(equipmentId);}
         @JavascriptInterface public void captureWorkPhoto(String source){runOnUiThread(()->startWorkPhoto(source));}
@@ -693,12 +706,27 @@ public class MainActivity extends Activity {
             catch(Exception ex){showMessage("No se pudo abrir el guardado");}
         }
     }
+    private void dispatchArResult(double[] values,String error,boolean cancelled){
+        JSONObject o=new JSONObject();try{org.json.JSONArray a=new org.json.JSONArray();if(values!=null)for(double n:values)if(Double.isFinite(n)&&n>0&&n<=100)a.put(n);
+        o.put("distances",a);o.put("error",error==null?"":error);o.put("cancelled",cancelled);}catch(Exception ignored){}
+        if(webView!=null)webView.evaluateJavascript("window.EYRPlanner?.onArResult("+o.toString()+")",null);
+    }
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
         super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==CAMERA_LABEL||requestCode==CAMERA_WORK){
+            boolean granted=grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED;
+            if(requestCode==CAMERA_LABEL){String source=pendingCameraSource;pendingCameraSource="";if(granted)startLabelScan(source);else dispatchLabelResult("","Permití la cámara o elegí una foto de galería.",false,source);}
+            else if(granted)startWorkPhoto("camera");else dispatchWorkshop("onNativePhoto",workResult("image","","Permití la cámara o elegí una foto de galería.",false));
+            return;
+        }
         if(nearbySync!=null)nearbySync.permissionsResult(requestCode,grantResults);
     }
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
+        if(code==AR_MEASURE){
+            dispatchArResult(result==RESULT_OK&&data!=null?data.getDoubleArrayExtra("distances"):null,data==null?null:data.getStringExtra("error"),result==RESULT_CANCELED);
+            return;
+        }
         if(code==WORK_VOICE){
             if(result==RESULT_OK&&data!=null){
                 ArrayList<String> found=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
