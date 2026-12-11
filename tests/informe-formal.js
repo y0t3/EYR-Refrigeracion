@@ -61,6 +61,7 @@ formal.init({getDB:()=>db,saveDB:()=>{saved++},modal:(title,html)=>{shown=html},
  closeModal(){},toast(){},download:(blob,name)=>{lastBlob=blob},
  confirm:()=>true,photoStore:async()=>null});
 formal.open('v1');
+assert(shown.includes('Asistente IA'));assert(shown.includes('¿Qué problema encontraron?'));formal.handle('formal-manual',{dataset:{}});
 assert(shown.includes('Equipo y daños'));
 assert(shown.includes('LS-H186G3L0'));
 assert(shown.includes('Detectar componentes'));

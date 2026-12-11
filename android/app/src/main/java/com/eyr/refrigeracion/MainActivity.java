@@ -530,6 +530,46 @@ public class MainActivity extends Activity {
     }
 
     public class NativeBridge {
+        private static final String AI_ALIAS = "eyr_ai_access_v1";
+        private javax.crypto.SecretKey aiKey() throws Exception {
+            java.security.KeyStore ks = java.security.KeyStore.getInstance("AndroidKeyStore");
+            ks.load(null);
+            if (!ks.containsAlias(AI_ALIAS)) {
+                javax.crypto.KeyGenerator gen = javax.crypto.KeyGenerator.getInstance("AES", "AndroidKeyStore");
+                gen.init(new android.security.keystore.KeyGenParameterSpec.Builder(AI_ALIAS,
+                    android.security.keystore.KeyProperties.PURPOSE_ENCRYPT | android.security.keystore.KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE).build());
+                gen.generateKey();
+            }
+            return (javax.crypto.SecretKey) ks.getKey(AI_ALIAS, null);
+        }
+        @JavascriptInterface public synchronized boolean saveAiAccess(String endpoint, String code) {
+            if (endpoint == null || !endpoint.startsWith("https://") || code == null || code.length() < 12 || code.length() > 150) return false;
+            try {
+                javax.crypto.Cipher cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, aiKey());
+                cipher.updateAAD(endpoint.getBytes(StandardCharsets.UTF_8));
+                String data = Base64.encodeToString(cipher.doFinal(code.getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP);
+                String iv = Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP);
+                return getSharedPreferences("eyr_ai_private", MODE_PRIVATE).edit().putString("data", data).putString("iv", iv).commit();
+            } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public synchronized String getAiAccess(String endpoint) {
+            if (endpoint == null) return "";
+            try {
+                android.content.SharedPreferences prefs = getSharedPreferences("eyr_ai_private", MODE_PRIVATE);
+                String data = prefs.getString("data", ""), iv = prefs.getString("iv", "");
+                if (data.isEmpty() || iv.isEmpty()) return "";
+                javax.crypto.Cipher cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(javax.crypto.Cipher.DECRYPT_MODE, aiKey(), new javax.crypto.spec.GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)));
+                cipher.updateAAD(endpoint.getBytes(StandardCharsets.UTF_8));
+                return new String(cipher.doFinal(Base64.decode(data, Base64.NO_WRAP)), StandardCharsets.UTF_8);
+            } catch (Exception e) { return ""; }
+        }
+        @JavascriptInterface public synchronized void clearAiAccess() {
+            getSharedPreferences("eyr_ai_private", MODE_PRIVATE).edit().clear().commit();
+        }
         @JavascriptInterface public void nearbyStart(String mode){
             if(mode==null)return;
             runOnUiThread(()->{if(nearbySync!=null)nearbySync.start(mode);});

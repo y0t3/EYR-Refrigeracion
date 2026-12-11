@@ -8,8 +8,18 @@ let hooks=null,requesting=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const read=(store,key)=>{try{return store?.getItem(key)||'';}catch(e){return '';}};
 const write=(store,key,value)=>{try{if(value)store?.setItem(key,value);else store?.removeItem(key);}catch(e){}};
-const getEndpoint=()=>read(window.localStorage,URL_KEY);
-const getCode=()=>read(window.sessionStorage,TOKEN_KEY);
+const DEFAULT_ENDPOINT='https://eyr-ia.y0t3-me.workers.dev/api/draft';
+const getEndpoint=()=>read(window.localStorage,URL_KEY)||DEFAULT_ENDPOINT;
+const native=()=>window.EYRAndroid;
+const getCode=()=>{
+ const transient=read(window.sessionStorage,TOKEN_KEY);
+ try{
+  const saved=native()?.getAiAccess(getEndpoint())||'';
+  if(saved)return saved;
+  if(transient&&native()?.saveAiAccess(getEndpoint(),transient)){write(window.sessionStorage,TOKEN_KEY,'');return transient;}
+ }catch(e){}
+ return transient;
+};
 const configured=()=>!!getEndpoint()&&!!getCode();
 const parseEndpoint=raw=>{
  try{
@@ -28,8 +38,8 @@ function connectModal(){
  '<div class="eyr-ai-config">'+
  '<p>Una vez configurado, los técnicos solo tocan <b>Generar presupuesto con IA</b> o <b>Preparar informe con IA</b>.</p>'+
  '<div class="field"><label for="eyr-ai-url">Dirección del servicio privado</label><input id="eyr-ai-url" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://eyr-ia.tucuenta.workers.dev/api/draft" value="'+esc(getEndpoint())+'"></div>'+
- '<div class="field"><label for="eyr-ai-code">Código de acceso al servicio</label><input id="eyr-ai-code" type="password" maxlength="150" autocomplete="off" placeholder="'+(getCode()?'Conectado en esta sesión':'Código entregado al configurar el servicio')+'"></div>'+
- '<p class="eyr-ai-info">No ingreses una clave de Gemini ni de OpenAI acá. Esta pantalla usa solamente el código de acceso de tu intermediario privado. No se guardará en el respaldo ni se sincronizará entre teléfonos.</p>'+
+ '<div class="field"><label for="eyr-ai-code">Código de acceso al servicio</label><input id="eyr-ai-code" type="password" maxlength="150" autocomplete="off" placeholder="'+(getCode()?'Código guardado':'Código entregado al configurar el servicio')+'"></div>'+
+ '<p class="eyr-ai-info">No ingreses una clave de Gemini ni de OpenAI acá. Esta pantalla usa solamente el código de acceso de tu intermediario privado. En Android se guarda cifrado en este teléfono; no se incluye en respaldos ni se sincroniza. Solo se configura una vez por equipo.</p>'+
  '<div class="eyr-ai-actions"><button type="button" class="btn btn-primary" data-action="ai-save">Guardar conexión</button>'+
  '<button type="button" class="btn btn-blue" data-action="ai-test">Probar conexión</button>'+
  '<button type="button" class="btn" data-action="ai-disconnect">Desconectar</button>'+
@@ -37,16 +47,19 @@ function connectModal(){
 }
 function credentialsFromModal(){
  const url=document.getElementById('eyr-ai-url')?.value||getEndpoint();
- const code=document.getElementById('eyr-ai-code')?.value?.trim()||getCode();
  const endpoint=parseEndpoint(url);
+ const code=document.getElementById('eyr-ai-code')?.value?.trim()||(endpoint===getEndpoint()?getCode():'');
  if(!code||code.length<12)throw Error('Falta un código de acceso de al menos 12 caracteres.');
  return {endpoint,code};
 }
 function saveCredentials(){
  const {endpoint,code}=credentialsFromModal();
  write(window.localStorage,URL_KEY,endpoint);
- write(window.sessionStorage,TOKEN_KEY,code);
- hooks?.toast('Conexión configurada. El código es válido solo para esta sesión.');
+ let persistent=false;
+ try{persistent=!!native()?.saveAiAccess(endpoint,code);}catch(e){}
+ if(!persistent){try{native()?.clearAiAccess();}catch(e){}}
+ write(window.sessionStorage,TOKEN_KEY,persistent?'':code);
+ hooks?.toast(persistent?'Conexión guardada en este teléfono.':'Conexión guardada para esta sesión.');
  return true;
 }
 async function request(mode,input){
@@ -126,6 +139,7 @@ function handle(action){
  if(action==='ai-save'){try{saveCredentials();hooks?.closeModal?.();}catch(e){hooks?.toast(e.message);}return true;}
  if(action==='ai-test'){testConnection();return true;}
  if(action==='ai-disconnect'){
+  try{native()?.clearAiAccess();}catch(e){}
   write(window.sessionStorage,TOKEN_KEY,'');
   hooks?.toast('Desconectado. La IA no se utilizará hasta introducir el código de nuevo.');
   connectModal();return true;

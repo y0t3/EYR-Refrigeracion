@@ -60,7 +60,7 @@ function fresh(visit,client,eq,old){
   cause:f.cause||'sin-determinar',causeEvidence:f.causeEvidence||'',
   recommendation:f.recommendation||'continuar-diagnostico',purpose:f.purpose||'general',
   includePhotos:f.includePhotos!==false, sections:f.sections&&typeof f.sections==='object'?f.sections:null,
-  custom:f.custom===true,updatedAt:f.updatedAt||''
+  quickRepair:f.quickRepair||'pending',custom:f.custom===true,updatedAt:f.updatedAt||''
  };
 }
 function suggestNotes(text){
@@ -167,9 +167,23 @@ function visitOptions(){
  return (data.visits||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,140)
   .map(v=>'<option value="'+esc(v.id)+'">'+esc((v.date||'')+' · '+(v.client||'Cliente')+' · '+(v.description||'Trabajo'))+'</option>').join('');
 }
+function quickBaseline(f){
+ const notes=sentence(f.notes);
+ const repair={yes:'El técnico indica que la reparación es viable.',no:'El técnico indica que el equipo no resulta reparable en las condiciones evaluadas.',pending:'La posibilidad de reparación queda pendiente de confirmación.'}[f.quickRepair]||'La posibilidad de reparación queda pendiente de confirmación.';
+ return {observations:notes,diagnosis:'Hallazgos informados por el técnico: '+notes,reparability:repair,conclusion:repair,recommendations:f.quickRepair==='no'?'Se recomienda evaluar el reemplazo del equipo.':f.quickRepair==='yes'?'Se recomienda evaluar la ejecución de la reparación.':'Se recomienda completar las verificaciones pendientes.'};
+}
+function quickForm(f){
+ return '<div class="eyr-formal"><div class="eyr-q-price-choice"><button class="active" data-action="formal-quick">✨ Asistente IA</button><button data-action="formal-manual">Carga manual</button></div>'+
+ '<h3>1. Cliente</h3><div class="field"><input id="formal-client" value="'+esc(f.clientName)+'" placeholder="Nombre del cliente"></div>'+
+ '<h3>2. Equipo revisado</h3><div class="form-grid"><div class="field"><label>Tipo</label><select id="formal-type">'+radioOption(lookups.type,'',f.type)+'</select></div><div class="field"><label>Marca</label><input id="formal-brand" value="'+esc(f.brand)+'"></div><div class="field"><label>Modelo</label><input id="formal-model" value="'+esc(f.model)+'"></div></div>'+
+ '<h3>3. ¿Qué problema encontraron?</h3><p class="eyr-formal-help">Contalo con tus palabras. Si no confirmaste algo, aclaralo.</p><textarea id="formal-notes" rows="5" maxlength="1200" placeholder="Ej.: motor interior quemado, no conseguimos repuestos.">'+esc(f.notes)+'</textarea>'+
+ '<h3>4. ¿Se puede reparar?</h3><div class="field"><select id="formal-quick-repair">'+radioOption({pending:'A confirmar',yes:'Sí',no:'No'},'',f.quickRepair)+'</select></div>'+
+ '<button class="btn btn-primary eyr-ai-main" data-action="formal-quick-generate">✨ Generar informe con IA</button><p class="eyr-formal-help">Revisá el texto antes de emitirlo.</p><button class="btn" data-action="formal-close">Cerrar</button></div>';
+}
 function formBody(){
  const f=session.data;let body='';
  const step=session.step;
+ if(step===0)return quickForm(f);
  const bar='<div class="eyr-formal-steps"><span class="'+(step===1?'on':'')+'">1. Equipo y daños</span><span class="'+(step===2?'on':'')+'">2. Reparabilidad</span><span class="'+(step===3?'on':'')+'">3. Informe final</span></div>';
  if(step===1){
   body='<p class="eyr-formal-lead">Completá lo que pudiste verificar. Escribí como hablás: EYR te ayudará con la redacción.</p>'+
@@ -214,7 +228,7 @@ function formBody(){
  '<button class="btn btn-primary" type="button" data-action="formal-pdf" data-mode="share">↗ Enviar PDF</button>')+
  '<button class="btn" type="button" data-action="formal-close">Cerrar</button></div>';
  return '<div class="eyr-formal"><div class="eyr-formal-visit"><strong>'+esc(session.visit.client||'Visita')+'</strong><small>'+esc(session.visit.date||'')+' · '+esc(session.visit.description||'')+'</small></div>'+
- bar+body+footer+'</div>';
+ '<div class="eyr-q-price-choice"><button data-action="formal-quick">✨ Asistente IA</button><button class="active" data-action="formal-manual">Carga manual</button></div>'+bar+body+footer+'</div>';
 }
 function render(){
  if(!session||!hooks)return;
@@ -224,7 +238,9 @@ function capture(){
  if(!session)return;
  const f=session.data;
  const value=(id,prop)=>{const el=document.getElementById(id);if(el)f[prop]=String(el.value||'').trim();};
- if(session.step===1){
+ if(session.step===0){
+  for(const [id,key] of [['formal-client','clientName'],['formal-type','type'],['formal-brand','brand'],['formal-model','model'],['formal-notes','notes'],['formal-quick-repair','quickRepair']])value(id,key);
+ }else if(session.step===1){
   for(const [id,key] of [['formal-client','clientName'],['formal-doc','clientDoc'],['formal-address','clientAddress'],['formal-type','type'],['formal-brand','brand'],['formal-model','model'],['formal-serial','serial'],['formal-plate','plate'],['formal-notes','notes']])value(id,key);
   f.observed=issues.filter(([k])=>document.querySelector('[data-formal-observed="'+k+'"]')?.checked).map(x=>x[0]);
   const rows=[];
@@ -249,7 +265,7 @@ function open(visitId){
  const client=db.clients.find(c=>c.id===visit.clientId);
  const eq=db.equipment.find(e=>e.id===visit.equipmentId);
  const record=(db.reports||[]).find(r=>r.visitId===visitId);
- session={visit,data:fresh(visit,client,eq,record?.formal),step:1};
+ session={visit,data:fresh(visit,client,eq,record?.formal),step:record?.formal?.sections?3:0};
  render();
 }
 function chooseVisit(){
@@ -305,6 +321,15 @@ function regenerate(){
  session.data.sections=generate(session.data);session.data.custom=false;render();
 }
 let aiReportBusy=false;
+async function quickGenerate(){
+ if(aiReportBusy||!session||session.step!==0)return;
+ capture();const current=session,f=current.data;
+ if(!validateBasics(f))return;
+ if(!clean(f.notes)){hooks.toast('Contá qué problema encontraron.');return;}
+ if(!window.EYRAI?.configured()){hooks.toast('Conectá la IA desde Más → Ajustes, o elegí Carga manual.');return;}
+ aiReportBusy=true;
+ try{hooks.toast('Preparando informe con IA…');const proposal=await window.EYRAI.generateReport(f,quickBaseline(f));if(session!==current||session.step!==0)return;f.sections=proposal;f.custom=true;session.step=3;render();hooks.toast('Revisá el informe antes de generar el PDF.');}catch(e){hooks.toast('No se pudo usar IA: '+e.message+'. Podés usar Carga manual.');}finally{aiReportBusy=false;}
+}
 async function aiDraft(){
  if(aiReportBusy||!session||session.step!==3)return;
  capture();
@@ -362,6 +387,9 @@ function handle(action,el){
  if(action==='formal-select-visit'){const id=document.getElementById('formal-choose-visit')?.value;if(id)open(id);else hooks.toast('Seleccioná una visita.');return true;}
  if(action==='formal-close'){session=null;hooks.closeModal();return true;}
  if(!session)return false;
+ if(action==='formal-quick'){capture();session.step=0;render();return true;}
+ if(action==='formal-manual'){capture();session.step=1;render();return true;}
+ if(action==='formal-quick-generate'){quickGenerate();return true;}
  if(action==='formal-next'){next();return true;}
  if(action==='formal-prev'){prev();return true;}
  if(action==='formal-suggest'){suggest();return true;}
@@ -374,5 +402,5 @@ function handle(action,el){
  return false;
 }
 function init(next){hooks=next;}
-window.EYRFormalReport={init,open,handle,generate,suggestNotes,fresh,parts,issues};
+window.EYRFormalReport={init,open,handle,generate,suggestNotes,fresh,parts,issues,quickBaseline};
 })();
