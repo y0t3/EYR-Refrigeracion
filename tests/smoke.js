@@ -232,3 +232,16 @@ app.db.quotes.push({id:'collect-test',mode:'formal',formalPriceMode:'global',glo
 app.db.remitos.push({id:'collect-remito',sourceQuoteId:'collect-test',items:[{qty:1,unit:250000}],collection:{paid:100000}});
 assert.equal(app.collectionRecords().filter(x=>['collect-test','collect-remito'].includes(x.doc.id)).length,1);
 console.log('OK: remito global, cobros sin doble conteo y mantenimiento');
+
+// Eliminación de documentos de prueba sin bajar la numeración ni tocar la visita.
+app.db.quotes.push({id:'quote-delete-example',number:88,mode:'formal',formalPriceMode:'global',globalPrice:12345,status:'borrador'});
+app.db.settings.lastNumber=88;
+app.handleAction({dataset:{action:'delete-quote',id:'quote-delete-example'}});
+assert(!app.db.quotes.some(x=>x.id==='quote-delete-example'));
+assert.equal(app.db.settings.lastNumber,88);
+window.EYRWorkshop.openReport('visit-smoke');
+assert(nodes['#modal-root'].innerHTML.includes('work-delete-report'));
+window.EYRWorkshop.handle('work-delete-report',{dataset:{}});
+assert(app.db.visits.some(x=>x.id==='visit-smoke'));
+assert(!app.db.reports.some(x=>x.visitId==='visit-smoke'&&!x.formal));
+console.log('OK: eliminación de documentos sin reiniciar numeración ni borrar visitas');

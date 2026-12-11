@@ -905,7 +905,7 @@ function setupWorkshop(){
  if(!window.EYRWorkshop)return;
  window.EYRWorkshop.init({
   getDB:()=>db,saveDB:save,restoreDB:restoreEYRDatabase,
-  modal,closeModal,toast,download,confirm:message=>confirm(message),equipmentDetail
+  modal,closeModal,toast,download,confirm:message=>confirm(message),equipmentDetail,refresh:render
  });
 }
 function showMoreMenu(){

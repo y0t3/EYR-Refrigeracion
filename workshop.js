@@ -192,7 +192,7 @@ function reportHTML(r,v){
  '<div class="eyr-formal-quick"><div><strong>📄 Informe técnico formal</strong><p>EYR redacta un documento para el cliente o aseguradora usando tus respuestas.</p></div><button type="button" class="btn btn-primary" data-action="formal-open" data-id="'+esc(v.id)+'">Crear informe formal</button></div>'+
  '<div class="form-actions"><button class="btn" data-action="work-save">Guardar informe</button>'+
  '<button class="btn btn-blue" data-action="work-pdf" data-mode="view">👁 Ver informe PDF</button>'+
- '<button class="btn btn-primary" data-action="work-pdf" data-mode="share">↗ Compartir PDF</button></div></div>';
+ '<button class="btn btn-primary" data-action="work-pdf" data-mode="share">↗ Compartir PDF</button><button class="btn btn-danger" data-action="work-delete-report">Eliminar informe de visita</button></div></div>';
 }
 function renderReport(){
  const v=db().visits.find(x=>x.id===active?.visitId),r=record();
@@ -536,6 +536,14 @@ function handle(action,el){
  if(action==='work-remove-photo'){removePhoto(el.dataset.id);return true;}
  if(action==='work-mark-photo'){markPhoto(el.dataset.id).catch(e=>hooks.toast('No se pudo marcar la foto'));return true;}
  if(action==='work-arrow-undo'){undoArrow();return true;}
+ if(action==='work-delete-report'){
+  const r=record();if(!r)return true;
+  const keepFormal=!!r.formal;
+  if(!hooks.confirm('¿Eliminar el informe de visita? '+(keepFormal?'Se eliminarán las observaciones y los códigos registrados. Se conservarán el informe formal y sus fotos.':'Se eliminarán las observaciones, códigos y fotos de este registro.')+' La visita no se eliminará. Los PDF descargados o enviados se conservarán.'))return true;
+  if(keepFormal){for(const key of ['notes','errorCode','errorText','errorBrand','errorModel'])delete r[key];r.updatedAt=new Date().toISOString();}
+  else {for(const photo of r.photos||[])store('remove',null,photo.id).catch(()=>{});db().reports=db().reports.filter(x=>x.id!==r.id);}
+  active=null;hooks.saveDB();hooks.closeModal();hooks.refresh?.();hooks.toast('Informe de visita eliminado.');return true;
+ }
  if(action==='work-save'){sync();hooks.toast('Informe guardado');return true;}
  if(action==='work-voice'){sync();if(window.EYRAndroid?.startVoiceInput)window.EYRAndroid.startVoiceInput();else hooks.toast('El dictado necesita la APK Android.');return true;}
  if(action==='work-error-camera'||action==='work-error-gallery'){errorCamera(action.endsWith('camera')?'camera':'gallery');return true;}
