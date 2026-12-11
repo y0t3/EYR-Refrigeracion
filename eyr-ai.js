@@ -80,7 +80,7 @@ async function request(mode,input){
    const known={
     401:'Código de acceso incorrecto. Revisá la conexión.',
     403:'Acceso al servicio de IA no autorizado.',
-    413:'El texto es demasiado largo para enviarlo.',
+    413:'El contenido es demasiado grande para enviarlo.',
     429:'Se alcanzó el límite de consultas. Probá más adelante.',
     502:'El proveedor de IA no respondió correctamente.',
     503:'El servicio de IA todavía no está preparado o no está disponible.'
@@ -88,6 +88,7 @@ async function request(mode,input){
    throw Error(known[response.status]||String(out?.message||'La IA no pudo preparar el documento.'));
   }
   if(mode==='status')return out;
+  if(mode==='plan'){if(!Array.isArray(out.data?.options)||typeof out.data.summary!=='string')throw Error('La planificación llegó incompleta.');return out.data;}
   if(mode==='quote'){
    const title=typeof out.data?.title==='string'?out.data.title.trim().slice(0,160):'';
    const scope=Array.isArray(out.data?.scope)?out.data.scope.filter(x=>typeof x==='string').slice(0,12).map(x=>x.trim().slice(0,350)).filter(Boolean):[];

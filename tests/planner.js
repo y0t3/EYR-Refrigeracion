@@ -1,0 +1,42 @@
+// Planner regression: measurements are local, photo requests authenticated, positions bounded.
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url'),path=require('node:path');
+const window={},document={getElementById:()=>null};
+new Function('window','document',fs.readFileSync('planner.js','utf8'))(window,document);
+const p=window.EYRPlanner;
+const ref=[[.1,.2],[.3,.2]],k=p.scale(ref,80,1000,500);
+assert(Math.abs(k-.004)<1e-9);
+assert.equal(p.scale([[0,0],[0,0]],80,1000,500),null);
+assert.equal(p.scale(ref,-80,1000,500),null);
+assert(Math.abs(p.segments([[0,0],[.5,0],[.5,.5]],1000,500,k).reduce((a,b)=>a+b,0)-3)<1e-9);
+assert(p.pointOK([500,900]));assert(!p.pointOK([1001,0]));assert(!p.pointOK(['0',0]));
+let markup='',calls=0;const db={visits:[{id:'v1',equipmentId:'e1'}],equipment:[{id:'e1',brand:'Surrey',model:'TEST'}]};
+p.init({getDB:()=>db,modal:(t,h)=>markup=h,toast(){},confirm:()=>true});
+p.open('v1');assert(markup.includes('Sugerir ubicaciones'));assert(markup.includes('Surrey TEST'));
+p.handle('plan-mode',{dataset:{mode:'measure'}});assert(markup.includes('Tomar medidas'));assert(markup.includes('sin corrección de perspectiva'));p.close();
+(async()=>{
+ const {default:worker}=await import(pathToFileURL(path.resolve('worker/eyr-ai/src/index.mjs')));
+ const env={GEMINI_API_KEY:'test-key',EYR_ACCESS_CODE:'test-code-123456',GEMINI_MODEL:'gemini-3.5-flash-lite'};
+ const nativeFetch=globalThis.fetch;
+ const photo='/9j/2Q==';
+ globalThis.fetch=async(url,opts)=>{
+  calls++;const body=JSON.parse(opts.body);const parts=body.contents[0].parts;
+  assert.equal(parts.filter(p=>p.inline_data).length,1);
+  assert.equal(parts.find(p=>p.inline_data).inline_data.data,photo);
+  assert(!JSON.stringify(parts).includes('PRIVATE-CLIENT'));
+  const data={summary:'Revisar en obra',options:[{title:'Opción 1',interior:'Pared de frente',exterior:'No visible',benefit:'Posible recorrido corto',checks:'Confirmar manual',insidePoint:[400,500],outsidePoint:[100,100],insideRoute:[[100,100],[500,500]],outsideRoute:[[50,50],[60,60]]},{title:'Opción 2',interior:'Pared lateral',insidePoint:[2000,400],insideRoute:[[0,0],[2000,100]]}]};
+  return new Response(JSON.stringify({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]}));
+ };
+ const req=(mode,input,code=env.EYR_ACCESS_CODE)=>worker.fetch(new Request('https://example.com/api/draft',{method:'POST',headers:{'x-eyr-access':code,'content-type':'application/json'},body:JSON.stringify({mode,input})}),env);
+ const status=await (await req('status',{})).json();assert.equal(status.planning,true);assert.equal(calls,0);
+ const invalid=await req('plan',{interior:photo},'wrong');assert.equal(invalid.status,401);
+ const nonphoto=await req('plan',{interior:'not-jpeg'});assert.equal(nonphoto.status,400);
+ const response=await req('plan',{interior:photo,priority:'cost',client:'PRIVATE-CLIENT',notes:'Pared del patio'});
+ assert.equal(response.status,200);
+ const out=await response.json();assert.equal(out.data.options.length,2);
+ assert.deepEqual(out.data.options[0].insidePoint,[400,500]);
+ assert.deepEqual(out.data.options[0].outsidePoint,[]);assert.deepEqual(out.data.options[0].outsideRoute,[]);
+ assert.deepEqual(out.data.options[1].insidePoint,[]);assert.deepEqual(out.data.options[1].insideRoute,[]);
+ assert.equal(calls,1);
+ globalThis.fetch=nativeFetch;console.log('OK: medidor proporcional local, planificación, fotos privadas, validación de coordenadas y autenticación');
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -332,6 +332,7 @@ async function webPhoto(file){
  }catch(e){hooks.toast('No se pudo importar foto: '+e.message);renderReport();}
 }
 function onNativePhoto(value){
+ if(window.EYRPlanner?.onNativePhoto(value))return;
  if(value?.cancelled){renderReport();return;}
  if(value?.error){hooks.toast(value.error);renderReport();return;}
  addPhoto(value?.image||'');
