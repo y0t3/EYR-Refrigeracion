@@ -183,7 +183,9 @@ assert(app.home().includes('data-action="formal-open"'),'Falta acceso al informe
 app.visitDetail('visit-smoke');
 assert(nodes['#view'].innerHTML.includes('Informe técnico'),'Falta el informe formal desde la pantalla de visita');
 window.EYRFormalReport.open('visit-smoke');
-assert(nodes['#modal-root'].innerHTML.includes('Detectar componentes'),'No inicia el asistente formal');
+assert(nodes['#modal-root'].innerHTML.includes('¿Qué problema encontraron?'),'No inicia el asistente IA formal');
+window.EYRFormalReport.handle('formal-manual',{dataset:{}});
+assert(nodes['#modal-root'].innerHTML.includes('Detectar componentes'),'No inicia la carga manual formal');
 assert(nodes['#modal-root'].innerHTML.includes('TEST-001'),'No precarga el modelo de la visita');
 const baseFormal=window.EYRFormalReport.fresh({id:'v',client:'Prueba'},{},{brand:'LG',model:'LG-TEST'});
 baseFormal.findings=[{part:'forzador',state:'quemado'},{part:'plaqueta',state:'quemado'}];
@@ -211,6 +213,8 @@ assert(app.visitWorkspace('visit-smoke').includes('remito-from-visit'),'Visita d
 assert(app.visitWorkspace('visit-smoke').includes('work-open-report'),'Visita debe dar acceso a fotos');
 assert(app.visitWorkspace('visit-smoke').includes('formal-open'),'Visita debe dar acceso a informe');
 app.openQuote?.();
-assert(nodes['#view'].innerHTML.includes('Simple · Global'),'Nuevos presupuestos deben abrir en modo global');
+assert(nodes['#view'].innerHTML.includes('Asistente IA'),'Nuevos presupuestos deben abrir con IA');
+assert(nodes['#view'].innerHTML.includes('Precio global'),'Nuevos presupuestos deben ofrecer precio global');
+assert(nodes['#view'].innerHTML.includes('Carga manual'),'No perder alternativa de carga manual');
 assert(!nodes['#view'].innerHTML.includes('Por rubros'),'No usar rubros en nuevos presupuestos');
 console.log('OK: UX v3.3, visita completa y presupuesto simple');
