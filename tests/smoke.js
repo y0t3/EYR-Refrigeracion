@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const code=fs.readFileSync('app.js','utf8').replace(/\}\)\(\);\s*$/,
-  'window.__SMOKE={db,render,home,clients,clientCard,clientHistory,clientEquipments,visitModal,visitWorkspace,whatsappNumber,openQuote,visitDetail,equipmentDetail,moneyValue,moneyDisplay,formatLiveMoney,quoteTotal,remitoTotal,quoteForm,quotePreview,remitoPreview,remitoCard,quoteRemitoRows,maintenanceDate,collectionInfo,collectionRecords};})();');
+  'window.__SMOKE={db,render,home,clients,clientCard,clientHistory,clientEquipments,visitModal,visitWorkspace,whatsappNumber,openQuote,visitDetail,equipmentDetail,moneyValue,moneyDisplay,formatLiveMoney,quoteTotal,remitoTotal,quoteForm,quotePreview,remitoPreview,remitoCard,quoteRemitoRows,maintenanceDate,collectionInfo,collectionRecords,handleAction};})();');
 assert(code.includes('window.__SMOKE='),'No se pudo cargar la app para prueba');
 const nodes={'#view':{innerHTML:''},'#modal-root':{innerHTML:''},'#toast':{textContent:'',classList:{add(){},remove(){}}}};
 const window={addEventListener(){},EYRAndroid:null,EYR_CATALOG_BASE:{models:[]}};
@@ -202,9 +202,13 @@ app.db.remitos.push({id:'r-signed',number:99,date:'2026-12-10',client:'Cliente p
  signature:{signedAt:'2026-12-10T18:30:00Z',signerName:'Cliente prueba',strokes:[[[0.1,0.1],[0.5,0.5]]],condition:'recibido'}});
 assert(app.remitoCard(app.db.remitos[0]).includes('signature-open'),'Remito firmado debe mostrar ver firma');
 assert(!app.remitoCard(app.db.remitos[0]).includes('data-action="edit-remito"'),'No editar remito firmado');
-assert(!app.remitoCard(app.db.remitos[0]).includes('data-action="delete-remito"'),'No eliminar remito firmado');
+assert(app.remitoCard(app.db.remitos[0]).includes('data-action="delete-remito"'),'Permitir eliminar remito firmado con confirmación');
 assert(app.remitoCard(app.db.remitos[0]).includes('duplicate-remito'),'Se puede duplicar para crear otro sin copiar firma');
-console.log('OK: remito desde visita, firma opcional y bloqueo de documento firmado');
+const signedRemitoId=app.db.remitos[0].id;
+app.handleAction({dataset:{action:'delete-remito',id:signedRemitoId}});
+assert(!app.db.remitos.some(x=>x.id===signedRemitoId),'Eliminar remito firmado tras confirmar');
+assert(app.db.visits.some(x=>x.id==='visit-smoke'),'No eliminar visita al borrar remito');
+console.log('OK: remito desde visita, firma protegida contra edición y eliminación confirmada');
 
 assert(app.home().includes('Próximas visitas'),'Inicio debe priorizar las visitas');
 assert(app.home().includes('eyr-home-tools'),'Las herramientas técnicas deben estar accesibles sin tarjetas repetidas');

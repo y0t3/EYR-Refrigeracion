@@ -226,6 +226,7 @@ function formBody(){
  '<button class="btn btn-blue" type="button" data-action="formal-save">Guardar informe</button>'+
  '<button class="btn btn-primary" type="button" data-action="formal-pdf" data-mode="view">👁 Ver PDF</button>'+
  '<button class="btn btn-primary" type="button" data-action="formal-pdf" data-mode="share">↗ Enviar PDF</button>')+
+ ((hooks.getDB().reports||[]).some(r=>r.visitId===session.visit.id&&r.formal)?'<button class="btn btn-danger" type="button" data-action="formal-delete">Eliminar informe</button>':'')+
  '<button class="btn" type="button" data-action="formal-close">Cerrar</button></div>';
  return '<div class="eyr-formal"><div class="eyr-formal-visit"><strong>'+esc(session.visit.client||'Visita')+'</strong><small>'+esc(session.visit.date||'')+' · '+esc(session.visit.description||'')+'</small></div>'+
  (session.quickReview?'<h3>Revisá el informe</h3>':'<div class="eyr-q-price-choice"><button data-action="formal-quick">✨ Asistente IA</button><button class="active" data-action="formal-manual">Carga manual</button></div>'+bar)+body+footer+'</div>';
@@ -397,7 +398,13 @@ function handle(action,el){
  if(action==='formal-remove-part'){changeParts('remove',Number(el.dataset.index));return true;}
  if(action==='formal-regenerate'){regenerate();return true;}
  if(action==='formal-ai-draft'){aiDraft();return true;}
- if(action==='formal-save'){if(saveData())hooks.toast('Informe técnico formal guardado.');return true;}
+ if(action==='formal-delete'){
+  const record=(hooks.getDB().reports||[]).find(r=>r.visitId===session.visit.id&&r.formal);
+  if(!record)return true;
+  if(!hooks.confirm('¿Eliminar este informe técnico formal de la app? No se puede deshacer. Se conservarán la visita, las fotos y las observaciones de trabajo. Los PDF ya descargados o enviados no se eliminan.'))return true;
+  delete record.formal;record.updatedAt=new Date().toISOString();session=null;hooks.saveDB();hooks.closeModal();hooks.refresh?.();hooks.toast('Informe técnico eliminado.');return true;
+ }
+ if(action==='formal-save'){if(saveData()){render();hooks.toast('Informe técnico formal guardado.');}return true;}
  if(action==='formal-pdf'){pdf(el.dataset.mode==='share'?'share':'view');return true;}
  return false;
 }

@@ -28,3 +28,7 @@
 .eyr-ai-main{width:100%;min-height:52px;margin-top:12px}.eyr-ai-economic{border:1px solid rgba(100,200,255,.22);border-radius:12px;padding:12px;margin:8px 0}.eyr-ai-economic .field{margin-bottom:8px}.eyr-ai-economic .btn{min-height:36px}
 
 .eyr-document-voice{margin-top:8px;min-height:42px}.eyr-collection{display:grid;gap:12px}.eyr-collection-row{display:flex;align-items:center;gap:8px;justify-content:space-between;border-bottom:1px solid rgba(100,200,255,.18);padding:12px 0}.eyr-collection-row small{display:block;margin-top:4px;opacity:.8}.eyr-visit-doc{flex-wrap:wrap}
+
+/* El editor rápido no está dentro de .eyr-q-assistant .field. */
+.eyr-quote-modern .eyr-q-section textarea#assist-notes{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;min-height:140px;resize:vertical;background:#061c34;color:#eefaff;border:1px solid #377faf;border-radius:9px;padding:13px;font:inherit;font-size:15px;line-height:1.65;color-scheme:dark;}
+.eyr-quote-modern .eyr-q-section textarea#assist-notes::placeholder{color:#9bb6cb;opacity:1;}

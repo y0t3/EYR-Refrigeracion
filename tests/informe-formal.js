@@ -77,6 +77,13 @@ assert.equal(db.reports.length,1,'No duplicar informes');
 assert.equal(db.reports[0].notes,'Informe de visita original','No reemplazar observaciones originales');
 assert.equal(db.reports[0].photos.length,1,'No borrar fotografías existentes');
 assert(db.reports[0].formal?.sections?.conclusion,'El informe redactado debe persistir');
+assert(shown.includes('data-action="formal-delete"'),'Permitir eliminar informe guardado');
+formal.handle('formal-delete',{dataset:{}});
+assert(!db.reports[0].formal,'Eliminar solo el informe formal');
+assert.equal(db.reports[0].notes,'Informe de visita original');
+assert.equal(db.reports[0].photos.length,1);
+assert.equal(db.visits.length,1);
+formal.open('v1');assert(shown.includes('¿Qué problema encontraron?'),'Permitir crear otro informe');
 (async()=>{
  const generated=await window.EYRFormalPDF.report({...specimen,sections:verified,includePhotos:false},db.visits[0],db.settings,[]);
  assert(generated instanceof Blob);
