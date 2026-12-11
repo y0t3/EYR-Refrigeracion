@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const code=fs.readFileSync('app.js','utf8').replace(/\}\)\(\);\s*$/,
   'window.__SMOKE={db,render,home,clients,clientCard,clientHistory,clientEquipments,visitModal,visitWorkspace,whatsappNumber,openQuote,visitDetail,equipmentDetail,moneyValue,moneyDisplay,formatLiveMoney,quoteTotal,remitoTotal,quoteForm,quotePreview,remitoPreview,remitoCard,quoteRemitoRows,maintenanceDate,collectionInfo,collectionRecords,handleAction};})();');
 assert(code.includes('window.__SMOKE='),'No se pudo cargar la app para prueba');
-const nodes={'#view':{innerHTML:''},'#modal-root':{innerHTML:''},'#toast':{textContent:'',classList:{add(){},remove(){}}}};
+const nodes={'#view':{innerHTML:''},'#modal-root':{innerHTML:''},'#toast':{textContent:'',style:{},classList:{add(){},remove(){}}}};
 const window={addEventListener(){},EYRAndroid:null,EYR_CATALOG_BASE:{models:[]}};
 const document={querySelector:q=>nodes[q]||null,querySelectorAll:()=>[],addEventListener(){},getElementById:id=>nodes['#'+id]||null};
 nodes['#modal-root'].querySelectorAll=()=>[];
