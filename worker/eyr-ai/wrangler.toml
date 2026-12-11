@@ -1,0 +1,15 @@
+name = "eyr-ia"
+main = "src/index.mjs"
+compatibility_date = "2026-12-10"
+workers_dev = true
+
+# Ajustar el modelo si tu cuenta de Gemini habilita uno distinto.
+[vars]
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+
+# Límite aproximado por IP, por ubicación de Cloudflare.
+# Configurá además cuotas / alertas de gasto en Gemini.
+[[ratelimits]]
+name = "EYR_RATE_LIMITER"
+namespace_id = "21091"
+simple = { limit = 10, period = 60 }

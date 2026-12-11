@@ -1,0 +1,26 @@
+/* EYR v3.5 · IA opcional, sin quitar acceso a redacción local */
+.eyr-ai-settings{border:1px solid rgba(61,186,236,.7);background:linear-gradient(110deg,#082947,#071b35);margin-bottom:16px}
+.eyr-ai-settings h2{font-size:18px;margin:0 0 8px;color:#effaff}
+.eyr-ai-settings p{color:#b7d8ea;font-size:13px;line-height:1.6;margin:0 0 12px}
+.eyr-ai-config{display:flex;flex-direction:column;gap:13px}
+.eyr-ai-config>p{margin:0;color:#c6e8fa;line-height:1.6;font-size:13px}
+.eyr-ai-config .field label{display:block;color:#d8f1ff;font-weight:700;font-size:13px;margin-bottom:6px}
+.eyr-ai-config .field input{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;background:#061c34;color:#edfaff;
+ border:1px solid #368fc0;border-radius:10px;font:inherit;font-size:14px;padding:13px}
+.eyr-ai-config .eyr-ai-info{background:#081f36;padding:10px;border-radius:10px;border:1px solid rgba(63,160,206,.4);font-size:11px}
+.eyr-ai-config .eyr-ai-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.eyr-ai-config .eyr-ai-actions button{white-space:normal;min-height:44px}
+.eyr-q-ai-submit{display:flex;flex-direction:column;gap:8px;background:rgba(6,55,93,.75);border:1px solid rgba(85,190,238,.64);
+ border-radius:14px;padding:13px;margin:14px 0}
+.eyr-q-ai-submit>.btn:first-child{min-height:55px;font-size:16px;font-weight:800}
+.eyr-q-ai-submit>.btn:last-child{align-self:flex-start}
+.eyr-q-ai-submit p{font-size:12px;line-height:1.55;color:#bddbea;margin:0}
+.eyr-q-price-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.eyr-q-price-choice button{min-width:0;min-height:46px;padding:9px 7px;border-radius:9px;border:1px solid rgba(59,160,212,.64);
+ background:#071e36;color:#d0efff;font:inherit;font-weight:700;font-size:12px;cursor:pointer}
+.eyr-q-price-choice button.active{background:#087cbb;color:#fff;border-color:#37d0ff}
+.eyr-formal-ai{display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:12px;
+ background:rgba(8,70,110,.6);border:1px solid rgba(71,184,231,.65)}
+.eyr-formal-ai>button{min-height:52px;white-space:normal}
+.eyr-formal-ai p{font-size:12px;line-height:1.6;color:#b9ddeb;margin:0}
+@media(max-width:600px){.eyr-ai-config .eyr-ai-actions{grid-template-columns:1fr}.eyr-q-ai-submit>.btn:last-child{align-self:stretch}}

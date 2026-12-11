@@ -202,7 +202,9 @@ function formBody(){
   body='<p class="eyr-formal-lead">EYR preparó las secciones con lenguaje formal. Revisalas y corregí cualquier dato antes de generar el PDF.</p>'+
    '<div class="eyr-formal-review">'+viewSection(f)+'</div>'+
    '<div class="eyr-work-warning">El documento refleja exclusivamente las verificaciones y declaraciones realizadas por el técnico. Una explicación de código de error no sustituye la inspección ni acredita por sí sola una causa.</div>'+
-   '<div class="eyr-formal-actions"><button type="button" class="btn btn-blue" data-action="formal-regenerate">↻ Rehacer redacción desde mis respuestas</button></div>';
+   '<div class="eyr-formal-ai"><button type="button" class="btn btn-primary" data-action="formal-ai-draft">✨ Preparar informe con IA</button>'+
+ '<p>La IA mejora la redacción con las fallas y comprobaciones que registraste. No recibe cliente, dirección, DNI, CUIT ni fotos. Revisá el texto antes de emitir el PDF.</p></div>'+
+ '<div class="eyr-formal-actions"><button type="button" class="btn btn-blue" data-action="formal-regenerate">↻ Rehacer redacción local, sin internet</button></div>';
  }
  const footer='<div class="eyr-formal-actions">'+
  (step>1?'<button class="btn" type="button" data-action="formal-prev">← Anterior</button>':'')+
@@ -302,6 +304,26 @@ function regenerate(){
  if(!hooks.confirm('¿Querés reemplazar la redacción editada por un nuevo borrador basado en las respuestas?'))return;
  session.data.sections=generate(session.data);session.data.custom=false;render();
 }
+let aiReportBusy=false;
+async function aiDraft(){
+ if(aiReportBusy||!session||session.step!==3)return;
+ capture();
+ if(!window.EYRAI?.configured()){
+  hooks.toast('IA no conectada. Configurala desde Más → Ajustes. El informe local sigue funcionando.');
+  return;
+ }
+ const current=session, f=current.data;
+ if(f.custom&&!hooks.confirm('¿Reemplazar el texto editado por la propuesta de IA? No se modifican los datos del equipo ni las fallas declaradas.'))return;
+ aiReportBusy=true;
+ try{
+  hooks.toast('Preparando informe con IA…');
+  const proposal=await window.EYRAI.generateReport(f,generate(f));
+  if(session!==current)return;
+  f.sections=proposal;f.custom=true;
+  render();hooks.toast('Informe redactado. Revisá las secciones y tocá Ver PDF.');
+ }catch(e){hooks.toast('No se pudo usar IA: '+e.message+'. Podés redactar sin internet.');}
+ finally{aiReportBusy=false;}
+}
 function saveData(){
  if(!session)return false;
  capture();
@@ -346,6 +368,7 @@ function handle(action,el){
  if(action==='formal-add-part'){changeParts('add');return true;}
  if(action==='formal-remove-part'){changeParts('remove',Number(el.dataset.index));return true;}
  if(action==='formal-regenerate'){regenerate();return true;}
+ if(action==='formal-ai-draft'){aiDraft();return true;}
  if(action==='formal-save'){if(saveData())hooks.toast('Informe técnico formal guardado.');return true;}
  if(action==='formal-pdf'){pdf(el.dataset.mode==='share'?'share':'view');return true;}
  return false;

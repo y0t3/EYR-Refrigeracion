@@ -6,7 +6,8 @@
 'use strict';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isModern=q=>['simple','formal'].includes(q?.mode);
-const globalMode=q=>q?.mode==='simple'&&q?.simplePriceMode==='global';
+const globalMode=q=>(q?.mode==='simple'&&q?.simplePriceMode==='global')||
+ (q?.mode==='formal'&&q?.formalPriceMode==='global');
 const numberValue=x=>typeof x==='number'&&Number.isFinite(x)?x:Number(String(x??'0').replace(/\./g,'').replace(',','.'))||0;
 const money=x=>new Intl.NumberFormat('es-AR',{maximumFractionDigits:2}).format(numberValue(x));
 const amount=(row)=>Math.max(0,Number(row.qty)||0)*Math.max(0,numberValue(row.unit));
@@ -70,10 +71,17 @@ function render(q,env){
   '<div class="eyr-q-generated"><h4>Texto para el presupuesto</h4><p>Así aparecerá en el documento. Si querés, podés corregirlo.</p>'+
   env.field('title','Nombre del servicio',q.title||'','full','text','placeholder="Ej.: Reemplazo de burletes en heladeras comerciales"')+
   '<p class="eyr-q-help">Alcance de los trabajos</p>'+tasks(q)+'</div>'+
-  '<h3 class="eyr-q-subheading">3. Resumen económico</h3><p class="eyr-q-help">Ingresá importes. El asistente no asigna precios.</p>'+economic)+
+  '<h3 class="eyr-q-subheading">3. Precio del trabajo</h3><p class="eyr-q-help">Elegí cómo mostrar el precio en el PDF. Los importes nunca los decide la IA.</p>'+
+  '<div class="eyr-q-price-choice"><button type="button" data-action="formal-price-mode" data-mode="global" class="'+(global?'active':'')+'">Precio global</button>'+
+  '<button type="button" data-action="formal-price-mode" data-mode="items" class="'+(!global?'active':'')+'">Por trabajo / concepto</button></div>'+
+  (global?'<div class="eyr-q-global-price">'+env.field('globalPrice','Precio total ($)',money(q.globalPrice||0),'full','text','inputmode="decimal" data-money="1" autocomplete="off"')+'</div>':economic))+
+
  '<div class="eyr-q-template"><select id="template-quote">'+services+'</select><button type="button" class="btn btn-small btn-blue" data-action="use-template-quote">+ Trabajo frecuente</button></div>'+
  '<div class="total-box eyr-q-total"><span><b>Total del presupuesto</b></span><strong id="current-total">'+fmtTotal(total(q))+'</strong></div></div>'+
  '<div class="eyr-q-section">'+advanced+'</div>'+
+ (q.mode==='formal'?'<div class="eyr-q-ai-submit"><button class="btn btn-primary" type="button" data-action="ai-generate-quote">✨ Generar presupuesto con IA</button>'+
+ '<p>EYR prepara el texto y abre la vista previa. Revisá antes de guardar o enviar. Solo se comparte el texto técnico, sin datos del cliente ni precios.</p>'+
+ '<button type="button" class="btn btn-small" data-action="ai-open">⚙️ Conectar IA</button></div>':'')+
  '<div class="form-actions eyr-q-actions"><button class="btn" type="button" data-page="presupuestos">Cancelar</button>'+
  '<button class="btn" type="button" data-action="preview-draft">Vista previa</button>'+
  '<button class="btn btn-blue" type="submit">Guardar presupuesto</button>'+
@@ -92,7 +100,7 @@ function preview(q,settings,env){
  simple?'<h3>Descripción del trabajo</h3>'+table:
  '<h3>Descripción del trabajo</h3><p><b>Servicio:</b> '+esc(q.title||'Servicio técnico')+'</p>'+
  (formalList.length?'<p><b>Alcance de los trabajos:</b></p><ul>'+formalList.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'')+
- '<h3>Detalle económico</h3>'+amountRows;
+ (q.formalPriceMode==='global'?'':'<h3>Detalle económico</h3>'+amountRows);
  const adv=Number(q.advance)||0,sum=total(q);
  return '<div class="preview-sheet eyr-q-preview"><div class="preview-header"><img src="assets/logo-pdf.jpg" alt="Logo EYR">'+
  '<div><strong>'+esc(settings.business)+'</strong><br>CUIT: '+esc(settings.cuit)+'<br>'+esc(settings.tax)+'<br>'+esc(settings.address)+'<br>'+esc(settings.phone)+'</div></div>'+
@@ -158,6 +166,8 @@ function convert(from,next){
    }));
    if(!from.items.length)from.items=[{description:'Servicio presupuestado',category:'manoobra',qty:1,unit:previous}];
   }
+  from.formalPriceMode=global?'global':'items';
+  if(global)from.globalPrice=previous;
   from.mode='formal';
  }else{
   from.formalItems=JSON.parse(JSON.stringify(from.items||[]));

@@ -82,8 +82,10 @@ function pdfQuote(q,company,total){
    if(q.title)paragraph('Servicio: '+String(q.title),10,0,C.ink,true,16);
    const scope=(q.tasks||[]).map(t=>String(t||'').trim()).filter(Boolean);
    if(scope.length){y+=7;paragraph('Alcance de los trabajos:',10,0,C.ink,true,17);for(const task of scope)itemBullet(task);}
-   y+=6;title('Detalle económico');
-   for(const item of q.items||[]){if(!String(item.description||'').trim())continue;const qty=Number(item.qty)||1;tableRow(item.description+(qty!==1?' × '+qty:''),qty*amountValue(item.unit));}
+   if(q.formalPriceMode!=='global'){
+    y+=6;title('Detalle económico');
+    for(const item of q.items||[]){if(!String(item.description||'').trim())continue;const qty=Number(item.qty)||1;tableRow(item.description+(qty!==1?' × '+qty:''),qty*amountValue(item.unit));}
+   }
  }else{
    title('Descripción del trabajo');
    const taskList=[...(q.title?[q.title]:[]),...(q.tasks||[])].map(t=>String(t||'').trim()).filter(Boolean);
