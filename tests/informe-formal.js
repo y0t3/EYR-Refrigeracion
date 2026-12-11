@@ -1,15 +1,16 @@
 // EYR v3.1 · Regresión de redacción guiada y PDF formal sin servicios externos.
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const emitted=[],dom={};
+const emitted=[],dom={},layout=[];let pageCounter=0;
 const document={
  getElementById:id=>dom[id]||null,
  querySelector:()=>null,
  createElement:tag=>tag==='canvas'?canvas():null
 };
 function canvas(){
+ const page=++pageCounter;
  const ctx={
   fillStyle:'',font:'',lineWidth:1,textBaseline:'alphabetic',
-  fillRect(){},strokeRect(){},fillText(t){emitted.push(String(t));},
+  fillRect(x,y,w,h){layout.push({page,kind:'rect',x,y,w,h,color:this.fillStyle});},strokeRect(){},fillText(t,x,y){emitted.push(String(t));layout.push({page,kind:'text',t:String(t),x,y,font:this.font});},
   measureText(t){return {width:String(t).length*8.4}},
   beginPath(){},moveTo(){},lineTo(){},stroke(){},fill(){},closePath(){},
   drawImage(){},save(){},restore(){},setTransform(){},arc(){},clip(){},
@@ -89,6 +90,16 @@ assert(db.reports[0].formal?.sections?.conclusion,'El informe redactado debe per
  assert(joined.includes('Conclusión técnica'));
  assert(joined.includes('Página 1 de'));
  assert(joined.includes('compañía aseguradora'));
+ const first=layout.find(x=>x.kind==='text'&&x.t==='INFORME TÉCNICO').page;
+ const pageLayout=layout.filter(x=>x.page===first);
+ const dateLabel=pageLayout.find(x=>x.kind==='text'&&x.t==='Fecha:');
+ assert(dateLabel&&dateLabel.x>=700,'Fecha separada del subtítulo');
+ assert(!pageLayout.some(x=>x.kind==='rect'&&x.color==='#fff'&&x.y>0&&x.y<dateLabel.y&&x.y+x.h>dateLabel.y),'No borrar parte de la fecha');
+ const obs=pageLayout.find(x=>x.kind==='text'&&x.t==='Observaciones de la inspección');
+ const tableRows=pageLayout.filter(x=>x.kind==='rect'&&x.w===161);
+ assert(obs&&tableRows.length>=3);
+ assert(obs.y-19>=Math.max(...tableRows.map(x=>x.y+x.h))+8,'No superponer tabla con observaciones');
+ assert(pageLayout.filter(x=>x.kind==='text'&&x.y<1400).every(x=>x.y<=1370),'No invadir el pie de página');
  const withPhotos=await window.EYRFormalPDF.report({...specimen,sections:verified,includePhotos:true},db.visits[0],db.settings,
   [{dataUrl:'data:image/jpeg;base64,'+Buffer.from([255,216,255,217]).toString('base64'),caption:'Placa del fabricante',arrows:[]}]);
  assert(withPhotos.size>generated.size,'La segunda página con fotos incrementa el PDF');

@@ -2,8 +2,8 @@
    Reproduce franja azul, tabla de equipo, recuadro de conclusión, firmas y anexo. */
 (function(){
 'use strict';
-const W=1060,H=1498,L=111,R=955,INK='#172936',NAVY='#173f5a',CYAN='#0784ac',
-  MUTED='#546b7b',LIGHT='#e8f1f5',BORDER='#d0dee6',MAX=1334;
+const W=1060,H=1498,L=117,R=955,INK='#172936',NAVY='#18394f',CYAN='#117e9e',
+  MUTED='#526575',LIGHT='#e7f0f4',BORDER='#c6d5df',MAX=1370;
 const clean=x=>String(x??'').replace(/\r/g,'');
 function canvasPage(){const c=document.createElement('canvas');c.width=W;c.height=H;
  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);return {c,g};}
@@ -36,79 +36,94 @@ function wrapLines(g,value,maxWidth,size=18,bold=false){
  return out;
 }
 function header(g,title,subtitle,dateLabel){
- g.fillStyle=CYAN;g.fillRect(0,0,222,29);g.fillStyle=NAVY;g.fillRect(222,0,W-222,29);
- text(g,title,L,167,33,true,NAVY);
- text(g,subtitle,L,204,16,false,MUTED);
+ g.fillStyle=CYAN;g.fillRect(0,0,222,35);g.fillStyle=NAVY;g.fillRect(222,0,W-222,35);
+ text(g,title,L,173,32,true,NAVY);
+ const dateX=736;
+ const maxSubtitle=dateLabel?dateX-L-28:R-L;
+ const subtitleLines=wrapLines(g,subtitle,maxSubtitle,16);
+ subtitleLines.slice(0,2).forEach((line,i)=>text(g,line,L-10,210+i*20,16,false,MUTED));
  if(dateLabel){
-  text(g,'Fecha:',730,204,15,true,INK);
-  text(g,dateLabel,790,204,15,false,INK);
+  text(g,'Fecha:',dateX,210,15,true,INK);
+  text(g,dateLabel,dateX+62,210,15,false,INK);
  }
 }
 function make(){const p=canvasPage();pages.push(p);return p;}
-let pages=[],pg=null,g=null,y=0,visitDate='';
+let pages=[],pg=null,g=null,y=0,visitDate='',firstSubtitle='';
 function nextPage(continuation=false){
  pg=make();g=pg.g;
- header(g,'INFORME TÉCNICO'+(continuation?' · Continuación':''),'Evaluación técnica de equipo de refrigeración',date(visitDate));
- y=250;
+ header(g,'INFORME TÉCNICO'+(continuation?' · Continuación':''),continuation?'Evaluación técnica de equipo de refrigeración':firstSubtitle,date(visitDate));
+ y=248;
 }
 function ensure(height=40){if(y+height>MAX)nextPage(true);}
-function paragraph(value,{size=17.2,line=26,bold=false,color=INK,left=L,width=R-L,space=11}={}){
+// y es siempre el borde superior libre; ninguna línea se dibuja sobre la anterior.
+function paragraph(value,{size=16.8,line=24,bold=false,color=INK,left=L,width=R-L,space=7}={}){
  const lines=wrapLines(g,value,width,size,bold);
  for(const ln of lines){
-  if(!ln){y+=Math.round(line*.65);continue;}
-  ensure(line+4);text(g,ln,left,y,size,bold,color);y+=line;
+  if(!ln){ensure(9);y+=9;continue;}
+  ensure(line);text(g,ln,left,y+size,size,bold,color);y+=line;
  }
  y+=space;
 }
 function section(title){
- ensure(85);y+=9;text(g,title,L,y,20.5,true,NAVY);y+=32;
+ const lines=wrapLines(g,title,R-L,19.2,true);
+ ensure(12+lines.length*24+27);y+=12;
+ for(const ln of lines){text(g,ln,L,y+19.2,19.2,true,NAVY);y+=24;}
+ y+=5;
 }
 function block(name,value){
- section(name);paragraph(value,{size:17.5,line:27,space:7});
+ section(name);paragraph(value,{size:16.8,line:24,space:3});
 }
 function equipmentRow(label,value){
  if(!clean(value).trim())return;
- const lines=wrapLines(g,value,R-L-188,16.8);
- const height=Math.max(38,lines.length*24+14);
- ensure(height+2);
- g.fillStyle=LIGHT;g.fillRect(L,y,171,height);
- text(g,label,L+13,y+24,15.5,false,INK);
+ const strong=label==='Marca y modelo'||label==='Número de serie';
+ const lines=wrapLines(g,value,R-L-188,15.4,strong);
+ // Filas cortas, alineadas como en el informe Surrey de referencia.
+ const height=Math.max(39,lines.length*22+15);
+ ensure(height);
+ g.fillStyle=LIGHT;g.fillRect(L,y,161,height);
+ text(g,label,L+14,y+25,15,false,INK);
  let yy=y+25;
- for(const line of lines){text(g,line,L+188,yy,16.8,false,INK);yy+=24;}
+ for(const line of lines){text(g,line,L+178,yy,15.4,strong,INK);yy+=22;}
  hline(g,y+height);y+=height;
 }
 function conclusion(value){
  if(!String(value||'').trim())return;
- section('Conclusión técnica');
- const size=18.2,line=29,lines=wrapLines(g,value,R-L-44,size,true);
- const boxHeight=Math.max(77,lines.length*line+39);
- ensure(boxHeight+5);
- g.fillStyle=LIGHT;g.fillRect(L-10,y-12,R-L+10,boxHeight);
- g.fillStyle=CYAN;g.fillRect(L-11,y-12,5,boxHeight);
- let yy=y+17;
- for(const lineText of lines){text(g,lineText,L+11,yy,size,true,NAVY);yy+=line;}
- y+=boxHeight+4;
+ const size=17.8,line=25,lines=wrapLines(g,value,R-L-35,size,true);
+ let index=0;
+ while(index<lines.length){
+  const title=index?'Conclusión técnica · Continuación':'Conclusión técnica';
+  // No separar el título del recuadro, aunque el texto ocupe varias páginas.
+  ensure(45+Math.min(lines.length-index,3)*line+26);
+  section(title);
+  const count=Math.min(lines.length-index,Math.max(1,Math.floor((MAX-y-27)/line)));
+  const height=count*line+27;
+  g.fillStyle=LIGHT;g.fillRect(L-10,y,R-L+10,height);
+  g.fillStyle=CYAN;g.fillRect(L-11,y,5,height);
+  for(let i=0;i<count;i++)text(g,lines[index+i],L+10,y+22+i*line,size,true,NAVY);
+  y+=height+5;index+=count;
+  if(index<lines.length)nextPage(true);
+ }
 }
 function recommendation(textValue){
  if(!String(textValue||'').trim())return;
  section('Recomendaciones');
- const list=clean(textValue).split(/\n+/).map(x=>x.trim()).filter(Boolean);
+ const list=clean(textValue).split(/\n+/).map(x=>x.trim().replace(/^\d+[.)]\s+/,'')).filter(Boolean);
  let n=0;
  for(const item of list){
-  const itemLines=wrapLines(g,item,R-L-30,17.2);
-  ensure(itemLines.length*26+12);text(g,String(++n)+'.',L,y,17,true,NAVY);
-  for(let j=0;j<itemLines.length;j++){text(g,itemLines[j],L+24,y,17.2,false,INK);y+=26;}
-  y+=8;
+  const itemLines=wrapLines(g,item,R-L-25,16.5);
+  ensure(24);text(g,String(++n)+'.',L,y+16.5,16.5,true,NAVY);
+  for(const ln of itemLines){ensure(24);text(g,ln,L+23,y+16.5,16.5,false,INK);y+=24;}
+  y+=5;
  }
 }
 function signatures(){
- ensure(128);
- y+=32;
+ ensure(91);
+ y+=47;
  g.strokeStyle=MUTED;g.lineWidth=1;
- g.beginPath();g.moveTo(L,y);g.lineTo(370,y);g.moveTo(530,y);g.lineTo(795,y);g.stroke();
- text(g,'Firma y aclaración del técnico responsable',L,y+25,13.8,false,MUTED);
- text(g,'Sello / datos profesionales, si corresponde',530,y+25,13.8,false,MUTED);
- y+=66;
+ g.beginPath();g.moveTo(L-10,y);g.lineTo(357,y);g.moveTo(530,y);g.lineTo(782,y);g.stroke();
+ text(g,'Firma y aclaración del técnico responsable',L-10,y+22,13.5,false,MUTED);
+ text(g,'Sello / datos profesionales, si corresponde',530,y+22,13.5,false,MUTED);
+ y+=35;
 }
 function footer(g,pageNum,total,company,dateLabel){
  hline(g,1415,L,R);
@@ -162,22 +177,21 @@ function paragraphOnPage(ctx,s,x,yPos,width,size){
 async function report(form,visit,company,photos){
  if(!window.EYRWorkshopPDF?.createPDF)throw Error('Motor PDF EYR no disponible');
  pages=[];pg=null;g=null;y=0;visitDate=visit.date||new Date().toISOString().slice(0,10);
- const subtype=form.purpose==='seguro'?'Evaluación técnica para presentación ante aseguradora':
- form.purpose==='cliente'?'Informe técnico para entrega al cliente':'Evaluación técnica del equipo';
- nextPage(); // En el primer encabezado, se usa el subtítulo específico del informe.
- g.fillStyle='#fff';g.fillRect(L,184,625,29);text(g,subtype,L,204,16,false,MUTED);
+ firstSubtitle=['aire','split'].includes(form.type)?'Evaluación técnica de equipo de aire acondicionado':'Evaluación técnica del equipo de refrigeración';
+ nextPage();
  section('Datos del técnico responsable');
- paragraph((company.business||'EYR Refrigeración')+' | CUIT '+(company.cuit||'No informado')+' | '+(company.tax||''),{size:17,line:25,space:0});
- paragraph((company.address||'')+' | Tel.: '+(company.phone||''),{size:15,line:24,space:3});
+ paragraph((company.business||'EYR Refrigeración')+' | CUIT '+(company.cuit||'No informado')+' | '+(company.tax||''),{size:16.8,line:25,space:1});
+ paragraph((company.address||'')+' | Tel.: '+(company.phone||''),{size:15,line:23,space:4});
  section('Datos del cliente');
- paragraph((form.clientName||visit.client||'Sin identificar')+(form.clientDoc?' | DNI / CUIT '+form.clientDoc:''),{size:17.4,line:26,bold:true,space:0});
- if(form.clientAddress)paragraph(form.clientAddress,{size:16.2,line:25,space:2});
+ paragraph((form.clientName||visit.client||'Sin identificar')+(form.clientDoc?' | DNI / CUIT '+form.clientDoc:''),{size:16.8,line:25,bold:true,space:1});
+ if(form.clientAddress)paragraph(form.clientAddress,{size:15,line:23,space:4});
  section('Equipo evaluado');
  const types={aire:'Aire acondicionado',split:'Aire acondicionado tipo split',heladera:'Heladera / refrigerador',comercial:'Equipo de refrigeración comercial',otro:'Otro equipo'};
  equipmentRow('Tipo de equipo',types[form.type]||types.aire);
  equipmentRow('Marca y modelo',[form.brand,form.model].filter(Boolean).join(' - '));
  equipmentRow('Número de serie',form.serial||'No informado');
  if(form.plate)equipmentRow('Datos de placa',form.plate);
+ y+=8;
  const sections=form.sections||{};
  block('Observaciones de la inspección',sections.observations||'Sin observaciones asentadas.');
  block('Diagnóstico técnico',sections.diagnosis||'Sin diagnóstico consignado.');
@@ -187,7 +201,7 @@ async function report(form,visit,company,photos){
  const closing=form.purpose==='seguro'
   ?'Se extiende el presente informe para su presentación y evaluación ante la compañía aseguradora correspondiente.'
   :'Se emite el presente informe para dejar constancia de la evaluación técnica realizada.';
- y+=5;paragraph(closing,{size:15.4,line:23,space:5});
+ y+=5;paragraph(closing,{size:15,line:22,space:3});
  signatures();
  await photoAnnex(form.includePhotos?photos:[]);
  for(let i=0;i<pages.length;i++)footer(pages[i].g,i+1,pages.length,company,date(visitDate));
