@@ -50,7 +50,7 @@ modern.convert(converted,'formal');
 assert.equal(converted.mode,'formal');
 assert.equal(modern.total(converted),1150000,'No perder total al cambiar presentación');
 assert(converted.tasks.some(x=>x.includes('Instalación')));
-assert(modern.render(converted,helper).includes('Alcance'));
+converted.quoteEntry='manual';assert(modern.render(converted,helper).includes('Alcance'));
 modern.convert(converted,'simple');
 assert.equal(modern.total(converted),1150000,'No perder total al volver a simple');
 assert.equal(converted.items.length,simple.items.length,'Volver sin perder ítems originales');

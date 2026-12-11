@@ -28,6 +28,18 @@ function tasks(q){
  '<div class="task-row"><input type="text" data-task="'+i+'" aria-label="Tarea '+(i+1)+'" value="'+esc(t)+'" placeholder="Ej.: Relevamiento y verificación de burletes"><button class="btn btn-danger btn-small" type="button" data-action="remove-task" data-index="'+i+'" aria-label="Quitar tarea">×</button></div>').join('')+
  '</div><button type="button" class="btn btn-small" data-action="add-task">+ Agregar tarea</button>';
 }
+function aiMode(q){return q.mode==='formal'&&(q.quoteEntry==='ai'||(!q.id&&q.quoteEntry!=='manual'));}
+function syncConcepts(q){
+ const clean=s=>String(s||'').trim();
+ const norm=s=>clean(s).toLocaleLowerCase('es-AR').replace(/[.!]+$/,'');
+ const names=[...new Set((q.tasks||[]).map(clean).filter(Boolean))];
+ if(!names.length&&clean(q.title))names.push(clean(q.title));
+ if(!names.length)return;
+ const old=(q.items||[]).filter(x=>clean(x.description)&&!['Servicio técnico presupuestado','Servicio técnico'].includes(clean(x.description)));
+ const existing=new Map(old.map(x=>[norm(x.description),x]));
+ q.items=names.map(description=>existing.get(norm(description))||{description,category:'manoobra',qty:1,unit:''});
+ for(const x of old)if(!q.items.includes(x))q.items.push(x);
+}
 function render(q,env){
  const clients=env.clients||[],visits=env.visits||[];
  const services=env.serviceOptions||'<option value="">Elegir trabajo frecuente</option>';
@@ -42,6 +54,20 @@ function render(q,env){
  '<div class="form-grid">'+env.field('cuit','CUIT / DNI',q.cuit)+env.field('phone','Teléfono',q.phone)+env.field('address','Domicilio del servicio',q.address,'full')+
  '<div class="field full"><label>Visita vinculada</label><select name="visitId"><option value="">Sin visita relacionada</option>'+visitChoices+'</select></div>'+
  '</div>'+env.equipment(q)+'</details>';
+ const entrySwitch='<div class="eyr-q-price-choice"><button type="button" data-action="quote-entry" data-mode="ai" class="'+(aiMode(q)?'active':'')+'">✨ Asistente IA</button><button type="button" data-action="quote-entry" data-mode="manual" class="'+(!aiMode(q)?'active':'')+'">Carga manual</button></div>';
+ if(aiMode(q)){
+  const notes=q.quoteAssistant?.notes??q.quoteAssistant?.detail??'';
+  const prepared=!!q.aiPreparedNotes&&q.aiPreparedNotes===notes;
+  const compactRows='<div id="item-rows">'+(q.items||[]).map((x,i)=>'<div class="eyr-ai-economic"><div class="field"><label>Trabajo '+(i+1)+'</label><input data-item="'+i+'" data-key="description" value="'+esc(x.description||'')+'"></div><input type="hidden" data-item="'+i+'" data-key="qty" value="'+esc(x.qty??1)+'"><div class="field"><label>Precio ($)'+(Number(x.qty||1)!==1?' por unidad × '+esc(x.qty):'')+'</label><input data-item="'+i+'" data-key="unit" data-money="1" inputmode="decimal" placeholder="Ingresar precio" value="'+esc(x.unit===''||x.unit==null?'':money(x.unit))+'"></div><button type="button" class="btn btn-small" data-action="remove-item" data-index="'+i+'">Quitar</button></div>').join('')+'</div>';
+  return env.headings(q.id?'Editar presupuesto':'Nuevo presupuesto formal','Tres pasos y listo.')+
+  '<div class="quote-layout eyr-quote-modern"><form class="panel" id="quote-form">'+entrySwitch+
+  '<div class="eyr-q-section"><h3>1. Cliente</h3><div class="form-grid"><div class="field full"><label>Cliente guardado</label><select name="clientId" id="f-clientId"><option value="">Escribir nombre</option>'+customerChoice+'</select></div>'+env.field('client','Cliente / razón social',q.client,'full','text','required')+'</div>'+info+'</div>'+
+  '<div class="eyr-q-section"><h3>2. ¿Qué trabajo hay que hacer?</h3><p class="eyr-q-help">Contalo con tus palabras. No hace falta redactarlo formalmente.</p><textarea id="assist-notes" name="assistNotes" rows="4" maxlength="1000" placeholder="Ej.: sacar aire viejo, instalar uno nuevo, cambiar caños y hacer vacío.">'+esc(notes)+'</textarea></div>'+
+  '<div class="eyr-q-section"><h3>3. Precio del trabajo</h3><div class="eyr-q-price-choice"><button type="button" data-action="formal-price-mode" data-mode="global" class="'+(global?'active':'')+'">Precio global</button><button type="button" data-action="formal-price-mode" data-mode="items" class="'+(!global?'active':'')+'">Por trabajo / ítem</button></div>'+
+  (global?env.field('globalPrice','Precio total ($)',money(q.globalPrice||0),'full','text','inputmode="decimal" data-money="1"'):('<p class="eyr-q-help">Prepará los trabajos y completá sus precios.</p><button type="button" class="btn btn-blue" data-action="ai-prepare-concepts">✨ Preparar conceptos</button>'+((prepared||(q.items||[]).some(x=>x.description))?compactRows+'<button type="button" class="btn btn-small" data-action="add-item">+ Agregar concepto</button>':'')+(numberValue(q.globalPrice)>0?'<p class="eyr-q-help">Precio global de referencia: '+fmtTotal(numberValue(q.globalPrice))+'</p>':'')))+
+  '<div class="total-box eyr-q-total"><span>Total del presupuesto</span><strong id="current-total">'+fmtTotal(total(q))+'</strong></div></div>'+
+  '<button type="button" class="btn btn-primary eyr-ai-main" data-action="ai-generate-quote">✨ Generar presupuesto con IA</button><p class="eyr-q-help">Revisá el resultado antes de generar el PDF.</p><div class="form-actions"><button type="button" class="btn" data-page="presupuestos">Cancelar</button></div></form></div>';
+ }
  const advanced='<details class="eyr-q-optional" '+(q.showQuoteExtras?'open':'')+'><summary>Condiciones, observaciones y anticipo <small>Opcional</small></summary>'+
  '<div class="form-grid">'+env.field('validity','Validez (días)',q.validity,'','number','min="0"')+
  env.field('advance','Anticipo (%)',q.advance,'','number','min="0" max="100"')+
@@ -51,7 +77,7 @@ function render(q,env){
  '<div class="field full"><label>Estado</label><select id="f-status" name="status">'+
  ['borrador','enviado','aceptado','rechazado'].map(s=>'<option value="'+s+'" '+(q.status===s?'selected':'')+'>'+({'borrador':'Borrador','enviado':'Enviado','aceptado':'Aceptado','rechazado':'Rechazado'}[s])+'</option>').join('')+'</select></div></div></details>';
  return env.headings(q.id?'Editar presupuesto':'Nuevo presupuesto','Elegí el formato, anotá los trabajos y prepará el PDF.')+
- '<div class="quote-layout eyr-quote-modern"><form class="panel" id="quote-form">'+
+ '<div class="quote-layout eyr-quote-modern"><form class="panel" id="quote-form">'+(q.mode==='formal'?entrySwitch:'')+
  '<div class="eyr-q-mode"><span>Presentación del presupuesto</span><div class="eyr-q-switch">'+
  [['simple-global','Simple · Global'],['simple-items','Simple · Por ítem'],['formal','Formal · Empresa']].map(([id,label])=>{
  const active=id==='formal'?q.mode==='formal':q.mode==='simple'&&(id==='simple-global'?global:!global);
@@ -185,5 +211,5 @@ function convert(from,next){
   from.mode='simple';
  }
 }
-window.EYRQuoteModern={isModern,render,preview,total,convert,changePriceMode,globalMode};
+window.EYRQuoteModern={isModern,render,preview,total,convert,changePriceMode,globalMode,aiMode,syncConcepts};
 })();

@@ -24,3 +24,5 @@
 .eyr-formal-ai>button{min-height:52px;white-space:normal}
 .eyr-formal-ai p{font-size:12px;line-height:1.6;color:#b9ddeb;margin:0}
 @media(max-width:600px){.eyr-ai-config .eyr-ai-actions{grid-template-columns:1fr}.eyr-q-ai-submit>.btn:last-child{align-self:stretch}}
+
+.eyr-ai-main{width:100%;min-height:52px;margin-top:12px}.eyr-ai-economic{border:1px solid rgba(100,200,255,.22);border-radius:12px;padding:12px;margin:8px 0}.eyr-ai-economic .field{margin-bottom:8px}.eyr-ai-economic .btn{min-height:36px}

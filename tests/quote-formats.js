@@ -52,7 +52,7 @@ const pdf=async(q,val)=>Buffer.from(await window.EYRcreatePDF(q,company,val).arr
  assert.equal(q.simplePriceMode,'global');
  const basic={...base,mode:'formal',title:'',tasks:[],items:[{description:'',qty:1,unit:0}],
   quoteAssistant:{notes:'Instalar un aire acondicionado'}};
- const basicHTML=m.render(basic,e);
+ basic.quoteEntry='manual';const basicHTML=m.render(basic,e);
  assert(basicHTML.includes('¿Qué trabajo hay que hacer?'));
  assert(basicHTML.includes('Mejorar la redacción'));
  assert(!basicHTML.includes('Tipo de trabajo'));

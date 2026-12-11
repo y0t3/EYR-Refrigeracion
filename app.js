@@ -489,7 +489,7 @@ async function catalogUpdate(){
 function clientCard(c){let count=db.quotes.filter(q=>recordClientMatches(q,c)).length;const equipmentCount=equipmentForClient(c.id).length;return `<div class="list-item"><div class="item-main"><strong>${esc(c.name)}</strong>${clientPhoneLink(c)}${[c.address,c.cuit].filter(Boolean).length?`<small>${[c.address,c.cuit].filter(Boolean).map(esc).join(' · ')}</small>`:(!c.phone?'<small>Sin datos adicionales</small>':'')}<small>${count} presupuesto${count===1?'':'s'} · ${equipmentCount} equipo${equipmentCount===1?'':'s'}</small></div><div class="item-actions"><button class="btn btn-small btn-blue" data-action="client-equipment" data-id="${c.id}">❄️ Equipos</button><button class="btn btn-small btn-primary" data-action="client-history" data-id="${c.id}">🕒 Historial técnico</button><button class="btn btn-small btn-blue" data-action="quote-from-client" data-id="${c.id}">Presupuestar</button><button class="btn btn-small" data-action="remito-from-client" data-id="${c.id}">Remito</button><button class="btn btn-small" data-action="edit-client" data-id="${c.id}">Editar</button><button class="btn btn-small btn-danger" data-action="delete-client" data-id="${c.id}">Eliminar</button></div></div>`}
 function clients(){const arr=db.clients.filter(c=>(c.name+' '+c.phone+' '+c.cuit).toLowerCase().includes(search.toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name));return `${headings('Clientes','Visitas, presupuestos, remitos y equipos registrados en un mismo lugar.','<div class="eyr-work-home-tools"><button class="btn btn-blue" data-action="work-scan-qr">▦ Escanear QR</button><button class="btn btn-primary" data-action="new-client">+ Nuevo cliente</button></div>')}<section class="panel"><div class="searchbar"><input id="search-list" placeholder="Buscar por nombre, teléfono o CUIT" value="${esc(search)}" aria-label="Buscar clientes"></div><div id="list-results">${arr.length?`<div class="item-list">${arr.map(clientCard).join('')}</div>`:empty('Sin clientes','Agregá el primer cliente o crealo desde un presupuesto.')}</div></section>`}
 function settings(){let s=db.settings;return `${headings('Configuración','Datos fijos de EYR y respaldo de información.')}
- <section class="panel eyr-ai-settings"><h2>✨ IA para presupuestos e informes</h2><p>Para redactar automáticamente documentos con nuestros PDF. Solo se envía el texto técnico, nunca datos del cliente, importes ni fotos. Requiere conexión privada configurada.</p><button type="button" class="btn btn-blue" data-action="ai-open">⚙️ Conectar IA</button></section>
+ <section class="panel eyr-ai-settings"><h2>✨ IA para presupuestos e informes</h2><p>Para redactar automáticamente documentos con nuestros PDF. Solo se envía el texto técnico, nunca datos del cliente, importes ni fotos. Requiere conexión privada configurada.</p><button type="button" class="btn btn-blue" data-action="ai-open">${window.EYRAI?.configured()?'✓ IA conectada · Ajustar conexión':'⚙️ Conectar IA'}</button></section>
  <div class="grid-2"><form class="panel" id="settings-form"><div class="panel-head"><h2>Datos para los PDF</h2></div><div class="form-grid">${field('business','Nombre comercial',s.business,'full')}${field('cuit','CUIT',s.cuit)}${field('tax','Condición fiscal',s.tax)}${field('address','Domicilio',s.address,'full')}${field('phone','Teléfono',s.phone,'full')}${field('validity','Validez habitual (días)',s.validity,'','number')}${area('conditions','Condiciones predeterminadas',s.conditions,'full')}</div><div class="form-actions"><button class="btn btn-primary" type="submit">Guardar cambios</button></div></form>
  <div><section class="panel eyr-peer-settings"><h2>📱 Sincronizar teléfonos</h2><p>Conectá los dos teléfonos cercanos mediante Bluetooth/Wi-Fi, compará el código de seguridad y compartí los cambios sin enviar archivos.</p><button class="btn btn-primary" data-action="peer-open">Sincronizar ahora</button><p class="footnote">No hace falta internet. La sincronización de fotografías de informes requiere el respaldo ZIP completo.</p></section><section class="panel" style="margin-top:17px"><h2>Identidad EYR</h2><img style="width:100%;max-width:250px;display:block;margin:10px auto;border-radius:15px" src="assets/logo-marca.jpg" alt="Nuevo logo de EYR Refrigeración"><p>Identidad EYR: ícono azul para la app y logo con fondo blanco exclusivo para los presupuestos formales.</p></section><section class="panel" style="margin-top:17px"><h2>Copias de seguridad</h2><p>Los datos permanecen en este dispositivo. En Android podés guardar automáticamente un archivo JSON en Descargas/EYR Refrigeracion cada vez que cambien los registros.</p><label class="eyr-check"><input type="checkbox" form="settings-form" name="autoBackup" ${s.autoBackup!==false?'checked':''}> Respaldo automático local (Android)</label><p class="footnote">El respaldo se actualiza en el mismo celular; para protegerte ante pérdida o rotura, exportá también una copia a otro lugar seguro.</p><div class="btn-row"><button class="btn btn-blue" data-action="export">↓ Exportar copia</button><button class="btn" data-action="choose-import">↑ Importar copia</button></div><input id="import-json" type="file" accept="application/json,.json" hidden><p class="footnote">Importar reemplaza los datos actuales. Hacé una copia antes de cambiar de celular o borrar el navegador.</p><div class="eyr-work-backup"><h3>📸 Copia completa con fotografías</h3><p>El JSON anterior conserva clientes, visitas y notas, pero no incluye las fotos. Para migrar los informes fotográficos usá el archivo ZIP completo.</p><div class="btn-row"><button class="btn btn-primary" data-action="work-export-full">↓ Exportar ZIP con fotos</button><button class="btn" data-action="work-import-full">↑ Importar ZIP completo</button></div><input id="work-import-zip" type="file" accept=".zip,application/zip" hidden><small>Guardá el ZIP en un lugar seguro fuera del celular. Importarlo reemplaza todos los datos y fotografías actuales.</small></div></section></div></div>`}
 function field(name,label,value='',className='',type='text',more=''){return `<div class="field ${className}"><label for="f-${name}">${label}</label><input id="f-${name}" name="${name}" type="${type}" value="${esc(value)}" ${more}></div>`}
@@ -553,8 +553,8 @@ function quoteForm(){const q=draft;if(window.EYRQuoteModern?.isModern(q))return 
  <div class="form-section"><h3>4. Condiciones y observaciones</h3><p class="section-desc">El texto predeterminado puede editarse para cada presupuesto.</p><div class="form-grid">${field('validity','Validez del presupuesto (días)',q.validity,'','number','min="0"')}${field('advance','Anticipo solicitado (%)',q.advance,'','number','min="0" max="100"')}${area('conditions','Condiciones comerciales y técnicas',q.conditions,'full')}${area('exclusions','No incluye / exclusiones (opcional)',q.exclusions,'full',3)}${area('observations','Observaciones adicionales (opcional)',q.observations,'full',3)}<div class="field full"><label for="f-status">Estado del presupuesto</label><select name="status" id="f-status">${['borrador','enviado','aceptado','rechazado'].map(x=>`<option value="${x}" ${x===q.status?'selected':''}>${statusLabel[x]}</option>`).join('')}</select></div></div></div>
  <div class="form-actions"><button type="button" class="btn" data-page="presupuestos">Cancelar</button><button type="button" class="btn" data-action="preview-draft">Vista previa</button><button class="btn btn-blue" type="submit">Guardar presupuesto</button><button type="button" class="btn btn-primary" data-action="save-pdf-draft">Guardar y generar PDF ↓</button></div></form>
  <aside class="side-help"><h3>✦ Presupuesto EYR</h3><p>El logo y los datos comerciales se añaden automáticamente. Podés elegir un precio único, mostrar importes por rubro o detallar cada material.</p><p><b>Para compartir:</b> generá el PDF y envialo por WhatsApp o correo desde tu teléfono.</p><p><b>Sin conexión:</b> los datos se guardan únicamente en este navegador. Recordá exportar una copia de seguridad.</p></aside></div>`}
-function grabDraft(){if(!draft)return;const form=$('#quote-form');if(!form)return;const fields=['date','clientId','client','visitId','title','cuit','phone','address','globalPrice','validity','advance','conditions','exclusions','observations','status'];for(const key of fields){const el=form.elements.namedItem(key);if(el)draft[key]=el.value}window.EYRQuoteAssist?.capture(form,draft);draft.tasks=[...form.querySelectorAll('[data-task]')].map(el=>el.value);let items={};for(const el of form.querySelectorAll('[data-item]')){let i=+el.dataset.item;items[i]??={};items[i][el.dataset.key]=el.value}if(Object.keys(items).length)draft.items=Object.values(items);}
-function validateQuote(q){if(!String(q.client||'').trim()){toast('Ingresá el nombre del cliente.');$('#f-client')?.focus();return false}if(window.EYRQuoteModern?.isModern(q)){if(q.mode==='simple'&&q.simplePriceMode==='global'){if(!(q.tasks||[]).some(x=>String(x||'').trim())){toast('Describí al menos un trabajo para el precio global.');$('#task-rows input')?.focus();return false}}else if(q.mode==='formal'&&q.formalPriceMode==='global'){if(!String(q.title||'').trim()&&!(q.tasks||[]).some(x=>String(x||'').trim())){toast('Completá la descripción del servicio formal.');return false}}else if(!(q.items||[]).some(x=>String(x.description||'').trim())){toast('Agregá al menos un trabajo o concepto económico.');$('#item-rows input')?.focus();return false}if(q.mode==='formal'&&!String(q.title||'').trim()&&!(q.tasks||[]).some(t=>String(t).trim())){toast('Describí el servicio o su alcance.');return false}}else if(!quoteTasks(q).length){toast('Agregá al menos una tarea en la descripción del trabajo.');$('#task-rows input')?.focus();return false}if(!q.date){toast('Ingresá una fecha.');return false}return true}
+function grabDraft(){if(!draft)return;const form=$('#quote-form');if(!form)return;const fields=['date','clientId','client','visitId','title','cuit','phone','address','globalPrice','validity','advance','conditions','exclusions','observations','status'];for(const key of fields){const el=form.elements.namedItem(key);if(el)draft[key]=el.value}window.EYRQuoteAssist?.capture(form,draft);if(form.querySelectorAll('[data-task]').length||!window.EYRQuoteModern?.aiMode(draft))draft.tasks=[...form.querySelectorAll('[data-task]')].map(el=>el.value);let items={};for(const el of form.querySelectorAll('[data-item]')){let i=+el.dataset.item;items[i]??={...(draft.items||[])[i]};items[i][el.dataset.key]=el.value}if(Object.keys(items).length)draft.items=Object.values(items);}
+function validateQuote(q){if(window.EYRQuoteModern?.aiMode(q)&&q.formalPriceMode==='items'&&(!q.items?.length||q.items.some(x=>!String(x.description||'').trim()||x.unit===''||x.unit==null))){toast('Completá los precios de cada trabajo.');return false}if(!String(q.client||'').trim()){toast('Ingresá el nombre del cliente.');$('#f-client')?.focus();return false}if(window.EYRQuoteModern?.isModern(q)){if(q.mode==='simple'&&q.simplePriceMode==='global'){if(!(q.tasks||[]).some(x=>String(x||'').trim())){toast('Describí al menos un trabajo para el precio global.');$('#task-rows input')?.focus();return false}}else if(q.mode==='formal'&&q.formalPriceMode==='global'){if(!String(q.title||'').trim()&&!(q.tasks||[]).some(x=>String(x||'').trim())){toast('Completá la descripción del servicio formal.');return false}}else if(!(q.items||[]).some(x=>String(x.description||'').trim())){toast('Agregá al menos un trabajo o concepto económico.');$('#item-rows input')?.focus();return false}if(q.mode==='formal'&&!String(q.title||'').trim()&&!(q.tasks||[]).some(t=>String(t).trim())){toast('Describí el servicio o su alcance.');return false}}else if(!quoteTasks(q).length){toast('Agregá al menos una tarea en la descripción del trabajo.');$('#task-rows input')?.focus();return false}if(!q.date){toast('Ingresá una fecha.');return false}return true}
 function persistQuote(){grabDraft();if(!validateQuote(draft))return null;const q=JSON.parse(JSON.stringify(draft));q.globalPrice=Math.max(0,moneyValue(q.globalPrice));q.validity=Math.max(0,price(q.validity));q.advance=Math.max(0,Math.min(100,price(q.advance)));q.tasks=window.EYRQuoteModern?.isModern(q)?((q.mode==='formal'||q.simplePriceMode==='global')?(q.tasks||[]).map(t=>String(t||'').trim()).filter(Boolean):[]):quoteTasks(q);if(!window.EYRQuoteModern?.isModern(q))delete q.title;q.items=(q.items||[]).filter(x=>String(x.description||'').trim()).map(x=>({description:x.description.trim(),category:x.category||'otros',qty:Math.max(0,price(x.qty)),unit:Math.max(0,moneyValue(x.unit))}));if(!q.id){q.id=uid();q.createdAt=new Date().toISOString();db.settings.lastNumber=Math.max(db.settings.lastNumber,q.number);db.quotes.push(q)}else{const i=db.quotes.findIndex(x=>x.id===q.id);if(i>=0)db.quotes[i]=q;else db.quotes.push(q)}q.updatedAt=new Date().toISOString();const i=db.quotes.findIndex(x=>x.id===q.id);db.quotes[i]=q;save();draft=JSON.parse(JSON.stringify(q));return q}
 function modal(title,body,large=false){$('#modal-root').innerHTML=`<div class="modal-backdrop" data-action="backdrop-close"><div class="modal ${large?'large':''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-head"><h2>${esc(title)}</h2><button class="close" data-action="close-modal" aria-label="Cerrar">×</button></div>${body}</div></div>`}
 function closeModal(){$('#modal-root').innerHTML=''}
@@ -748,7 +748,7 @@ function setupSignature(){
 }
 function setupAI(){window.EYRAI?.setup({modal,closeModal,toast});}
 let aiQuoteBusy=false;
-async function generateQuoteAI(){
+async function generateQuoteAI(prepareOnly=false){
  if(aiQuoteBusy)return;
  if(!draft||draft.mode!=='formal')return;
  grabDraft();
@@ -757,18 +757,29 @@ async function generateQuoteAI(){
  const notes=window.EYRAI.quoteInput(draft);
  if(!notes.notes.trim()&&!notes.scope.some(x=>x.trim())){toast('Contá brevemente qué trabajo se va a presupuestar.');return;}
  const original=draft;
- if((String(draft.title||'').trim()||(draft.tasks||[]).some(t=>String(t||'').trim()))&&
+ const quick=window.EYRQuoteModern?.aiMode(original);
+ const raw=original.quoteAssistant?.notes||'';
+ if(quick&&!raw.trim()){toast('Contá qué trabajo hay que hacer.');return;}
+ if(quick&&!prepareOnly&&original.formalPriceMode==='items'&&original.aiPreparedNotes===raw){if((original.items||[]).some(x=>!String(x.description||'').trim()||x.unit===''||x.unit==null)||!original.items?.length){toast('Completá el precio de cada trabajo.');return;}quotePreview(original);return;}
+ if(!quick&&(String(draft.title||'').trim()||(draft.tasks||[]).some(t=>String(t||'').trim()))&&
     !confirm('La IA reemplazará el título y el alcance que ya escribiste, pero NO tocará los precios. ¿Continuar?'))return;
  aiQuoteBusy=true;
  try{
   toast('Generando presupuesto con IA…');
-  const proposal=await window.EYRAI.generateQuote(original);
+  const proposal=await window.EYRAI.generateQuote(quick?{...original,title:'',tasks:[],items:[]}:original);
   if(draft!==original||page!=='editar-presupuesto')return;
-  original.title=proposal.title;
-  original.tasks=proposal.scope;
+  const supplied=/\b(?:provisi[oó]n|proveer|suministrar|suministro|incluye\s+(?:el\s+)?equipo|vendemos|venta)\b/i.test(raw);
+  const wording=s=>supplied?s:s.replace(/\b(?:provisi[oó]n|suministro)\s+e\s+instalaci[oó]n\b/gi,'Instalación');
+  original.title=wording(proposal.title);
+  original.tasks=proposal.scope.map(wording);
   original.aiDraftSource='externa';
+  original.aiPreparedNotes=raw;
+  if(quick&&original.formalPriceMode==='items'){
+   window.EYRQuoteModern.syncConcepts(original);render();
+   toast('Trabajos preparados. Completá sus precios.');return;
+  }
   render();
-  quotePreview(original);
+  if(!prepareOnly)quotePreview(original);
  }catch(e){toast('No se pudo usar la IA: '+e.message+'. Podés generar el documento con el asistente local.');}
  finally{aiQuoteBusy=false;}
 }
@@ -802,18 +813,25 @@ function showMoreMenu(){
 function handleAction(b,event){const a=b.dataset.action,id=b.dataset.id;
  if(a&&a.startsWith('ai-')&&a!=='ai-generate-quote'&&window.EYRAI?.handle(a,b))return;
  if(a==='ai-generate-quote'){generateQuoteAI();return;}
+ if(a==='ai-prepare-concepts'){generateQuoteAI(true);return;}
+ if(a==='quote-entry'){grabDraft();if(draft){draft.quoteEntry=b.dataset.mode;render();}return;}
  if(a==='formal-price-mode'){
   grabDraft();
   if(!draft||draft.mode!=='formal')return;
   const previous=quoteTotal(draft),target=b.dataset.mode;
   if(!['global','items'].includes(target)||draft.formalPriceMode===target)return;
+  if(window.EYRQuoteModern?.aiMode(draft)){
+   if(target==='global'&&previous>0)draft.globalPrice=previous;
+   if(target==='items'&&draft.aiPreparedNotes)window.EYRQuoteModern.syncConcepts(draft);
+   draft.formalPriceMode=target;render();return;
+  }
   if(target==='global'){
     draft.globalPrice=previous;
   }else {
     const current=(draft.items||[]).reduce((sum,x)=>sum+Math.max(0,price(x.qty))*Math.max(0,moneyValue(x.unit)),0);
     if(Math.abs(current-previous)>0.01){
-      if(!confirm('El presupuesto global tiene un importe diferente al desglose. ¿Querés repartir el total en conceptos para revisarlos?'))return;
-      draft.items=[{description:'Servicio técnico presupuestado',category:'manoobra',qty:1,unit:previous}];
+      if(!confirm('El presupuesto global tiene un importe diferente al desglose. ¿Querés preparar los conceptos y completar sus precios?'))return;
+      if((draft.tasks||[]).some(t=>String(t||'').trim())){draft.globalPrice=previous;window.EYRQuoteModern.syncConcepts(draft);}else draft.items=[{description:'Servicio técnico presupuestado',category:'manoobra',qty:1,unit:previous}];
     }
   }
   draft.formalPriceMode=target;render();return;
