@@ -119,6 +119,15 @@ const navigator={onLine:true};
  assert.equal(throttled.status,429);
  sessionStorage.removeItem('eyr.ai.session.v1');
  assert.equal(ai.configured(),false);
+ // Android: migración del código de la sesión y reapertura simulada.
+ let secured='';
+ window.EYRAndroid={getAiAccess:()=>secured,saveAiAccess:(endpoint,value)=>{secured=value;return true},clearAiAccess:()=>{secured=''}};
+ sessionStorage.setItem('eyr.ai.session.v1',token);
+ assert(ai.configured());
+ assert.equal(sessionStorage.getItem('eyr.ai.session.v1'),null);
+ assert.equal(secured,token);
+ new Function('window','document','navigator','fetch','URL',code)(window,document,navigator,relay,URL);
+ assert(window.EYRAI.configured(),'La reapertura recupera el código cifrado del puente Android');
  // El antiguo asistente y los documentos siguen activos desconectados.
  new Function('window','document',fs.readFileSync('quote-assist.js','utf8'))(window,document);
  const local=window.EYRQuoteAssist.suggest({quoteAssistant:{notes:'Instalar un aire acondicionado'},items:[]});

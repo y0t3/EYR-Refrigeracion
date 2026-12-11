@@ -24,7 +24,7 @@ Si falla la red, el servicio o la cuota, el **asistente local** y los PDF contin
 
 ## Seguridad, costo y restricciones
 
-- La clave del proveedor vive en Cloudflare Workers **Secrets**. El código EYR de acceso se mantiene en el teléfono solo durante la sesión de la app, no en la base sincronizada ni en backups.
+- La clave del proveedor vive en Cloudflare Workers **Secrets**. Desde v3.6 Android conserva el código EYR cifrado con Android Keystore, por dispositivo; en web se mantiene solo durante la sesión. No se incluye en la base sincronizada ni en los respaldos de EYR.
 - HTTP usa HTTPS, código obligatorio y validación de entradas. Límite aproximado de 10 solicitudes/minuto por IP y un tope al tamaño del texto. El rate limit de Workers **no es un límite de gasto garantizado**: definir cuotas y límites de facturación en la cuenta de Gemini.
 - EYR no almacena las solicitudes en Cloudflare ni utiliza una base de datos allí. El proveedor de IA recibe el texto para procesarlo según su propia política de datos. No enviar información personal o sensible en los apuntes técnicos.
 - La IA **no modifica** clientes, importes, cantidades, nombre fiscal, fotos ni fechas. No genera PDFs: devuelve borradores JSON. La revisión humana es obligatoria para presupuestos e informes.

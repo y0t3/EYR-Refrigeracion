@@ -35,10 +35,10 @@ function syncConcepts(q){
  const names=[...new Set((q.tasks||[]).map(clean).filter(Boolean))];
  if(!names.length&&clean(q.title))names.push(clean(q.title));
  if(!names.length)return;
- const old=(q.items||[]).filter(x=>clean(x.description)&&!['Servicio técnico presupuestado','Servicio técnico'].includes(clean(x.description)));
+ const old=(q.items||[]).filter(x=>clean(x.description)&&(!['Servicio técnico presupuestado','Servicio técnico'].includes(clean(x.description))||Number(x.unit)>0&&numberValue(x.unit)!==numberValue(q.globalPrice)));
  const existing=new Map(old.map(x=>[norm(x.description),x]));
- q.items=names.map(description=>existing.get(norm(description))||{description,category:'manoobra',qty:1,unit:''});
- for(const x of old)if(!q.items.includes(x))q.items.push(x);
+ q.items=names.map(description=>existing.get(norm(description))||{description,category:'manoobra',qty:1,unit:'',aiAuto:true});
+ for(const x of old)if(!q.items.includes(x)&&(!x.aiAuto||x.unit!==''&&x.unit!=null))q.items.push(x);
 }
 function render(q,env){
  const clients=env.clients||[],visits=env.visits||[];
@@ -139,7 +139,7 @@ function preview(q,settings,env){
  (q.conditions?'<div style="white-space:pre-wrap">'+esc(q.conditions)+'</div>':'')+
  (q.exclusions?'<h3>Exclusiones</h3><div style="white-space:pre-wrap">'+esc(q.exclusions)+'</div>':'')+
  (q.observations?'<h3>Observaciones</h3><div style="white-space:pre-wrap">'+esc(q.observations)+'</div>':'')+'</div>'+
- '<div class="form-actions"><button class="btn" data-action="close-modal">Cerrar</button>'+
+ '<div class="form-actions"><button class="btn" data-action="close-modal">Cerrar</button>'+(!q.id&&aiMode(q)?'<button class="btn" data-action="quote-edit-text">Editar texto</button>':'')+
  '<button class="btn btn-primary" data-action="pdf-preview" data-id="'+esc(q.id||'')+'">Generar PDF</button>'+
  '<button class="btn btn-blue" data-action="view-quote-preview" data-id="'+esc(q.id||'')+'">👁 Ver PDF</button>'+
  '<button class="btn btn-primary" data-action="share-quote-preview" data-id="'+esc(q.id||'')+'">↗ Enviar</button></div>';

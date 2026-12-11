@@ -216,19 +216,19 @@ function formBody(){
   body='<p class="eyr-formal-lead">EYR preparó las secciones con lenguaje formal. Revisalas y corregí cualquier dato antes de generar el PDF.</p>'+
    '<div class="eyr-formal-review">'+viewSection(f)+'</div>'+
    '<div class="eyr-work-warning">El documento refleja exclusivamente las verificaciones y declaraciones realizadas por el técnico. Una explicación de código de error no sustituye la inspección ni acredita por sí sola una causa.</div>'+
-   '<div class="eyr-formal-ai"><button type="button" class="btn btn-primary" data-action="formal-ai-draft">✨ Preparar informe con IA</button>'+
+   (session.quickReview?'':'<div class="eyr-formal-ai"><button type="button" class="btn btn-primary" data-action="formal-ai-draft">✨ Preparar informe con IA</button>'+
  '<p>La IA mejora la redacción con las fallas y comprobaciones que registraste. No recibe cliente, dirección, DNI, CUIT ni fotos. Revisá el texto antes de emitir el PDF.</p></div>'+
- '<div class="eyr-formal-actions"><button type="button" class="btn btn-blue" data-action="formal-regenerate">↻ Rehacer redacción local, sin internet</button></div>';
+ '<div class="eyr-formal-actions"><button type="button" class="btn btn-blue" data-action="formal-regenerate">↻ Rehacer redacción local, sin internet</button></div>');
  }
  const footer='<div class="eyr-formal-actions">'+
- (step>1?'<button class="btn" type="button" data-action="formal-prev">← Anterior</button>':'')+
+ (step>1?'<button class="btn" type="button" data-action="formal-prev">'+(session.quickReview?'← Editar datos':'← Anterior')+'</button>':'')+
  (step<3?'<button class="btn btn-primary" type="button" data-action="formal-next">Continuar →</button>':
  '<button class="btn btn-blue" type="button" data-action="formal-save">Guardar informe</button>'+
  '<button class="btn btn-primary" type="button" data-action="formal-pdf" data-mode="view">👁 Ver PDF</button>'+
  '<button class="btn btn-primary" type="button" data-action="formal-pdf" data-mode="share">↗ Enviar PDF</button>')+
  '<button class="btn" type="button" data-action="formal-close">Cerrar</button></div>';
  return '<div class="eyr-formal"><div class="eyr-formal-visit"><strong>'+esc(session.visit.client||'Visita')+'</strong><small>'+esc(session.visit.date||'')+' · '+esc(session.visit.description||'')+'</small></div>'+
- '<div class="eyr-q-price-choice"><button data-action="formal-quick">✨ Asistente IA</button><button class="active" data-action="formal-manual">Carga manual</button></div>'+bar+body+footer+'</div>';
+ (session.quickReview?'<h3>Revisá el informe</h3>':'<div class="eyr-q-price-choice"><button data-action="formal-quick">✨ Asistente IA</button><button class="active" data-action="formal-manual">Carga manual</button></div>'+bar)+body+footer+'</div>';
 }
 function render(){
  if(!session||!hooks)return;
@@ -293,7 +293,7 @@ function next(){
  session.step=Math.min(3,session.step+1);
  render();
 }
-function prev(){if(!session)return;capture();session.step=Math.max(1,session.step-1);render();}
+function prev(){if(!session)return;capture();if(session.quickReview){session.quickReview=false;session.step=0;}else session.step=Math.max(1,session.step-1);render();}
 function suggest(){
  capture();if(!session)return;
  const s=suggestNotes(session.data.notes);
@@ -328,7 +328,7 @@ async function quickGenerate(){
  if(!clean(f.notes)){hooks.toast('Contá qué problema encontraron.');return;}
  if(!window.EYRAI?.configured()){hooks.toast('Conectá la IA desde Más → Ajustes, o elegí Carga manual.');return;}
  aiReportBusy=true;
- try{hooks.toast('Preparando informe con IA…');const proposal=await window.EYRAI.generateReport(f,quickBaseline(f));if(session!==current||session.step!==0)return;f.sections=proposal;f.custom=true;session.step=3;render();hooks.toast('Revisá el informe antes de generar el PDF.');}catch(e){hooks.toast('No se pudo usar IA: '+e.message+'. Podés usar Carga manual.');}finally{aiReportBusy=false;}
+ try{hooks.toast('Preparando informe con IA…');const proposal=await window.EYRAI.generateReport(f,quickBaseline(f));if(session!==current||session.step!==0)return;f.sections=proposal;f.custom=true;session.step=3;session.quickReview=true;render();hooks.toast('Revisá el informe antes de generar el PDF.');}catch(e){hooks.toast('No se pudo usar IA: '+e.message+'. Podés usar Carga manual.');}finally{aiReportBusy=false;}
 }
 async function aiDraft(){
  if(aiReportBusy||!session||session.step!==3)return;
@@ -388,7 +388,7 @@ function handle(action,el){
  if(action==='formal-close'){session=null;hooks.closeModal();return true;}
  if(!session)return false;
  if(action==='formal-quick'){capture();session.step=0;render();return true;}
- if(action==='formal-manual'){capture();session.step=1;render();return true;}
+ if(action==='formal-manual'){capture();session.quickReview=false;session.step=1;render();return true;}
  if(action==='formal-quick-generate'){quickGenerate();return true;}
  if(action==='formal-next'){next();return true;}
  if(action==='formal-prev'){prev();return true;}

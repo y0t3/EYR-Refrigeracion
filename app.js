@@ -529,8 +529,8 @@ function printRemito(r,action='save'){
  }catch(e){console.error(e);toast('No se pudo generar el remito: '+e.message)}
 }
 function remitoPreview(r){if(!r)return;const total=remitoTotal(r);const rows=(r.items||[]).filter(i=>String(i.description||'').trim()).map(it=>`<tr><td>${esc(it.qty)}</td><td>${esc(it.description)}</td><td>${fmt((Number(it.qty)||0)*moneyValue(it.unit))}</td></tr>`).join('');modal(`Remito N.º ${num(r.number)}`,`<div class="preview-sheet remito-preview"><div class="remito-preview-header"><img src="assets/logo-pdf.jpg" alt="Logo EYR"><div><b>${esc(db.settings.business)}</b><div>CUIT: ${esc(db.settings.cuit)}</div><div>${esc(db.settings.tax)}</div><div>${esc(db.settings.address)}</div><div>${esc(db.settings.phone)}</div></div><div><b>REMITO</b><div>ORIGINAL</div><div>N.º ${num(r.number)}</div><div>Fecha: ${esc(dateText(r.date))}</div></div></div><div class="remito-preview-customer"><b>Cliente:</b> ${esc(r.client)}<br><b>CUIT / DNI:</b> ${esc(r.cuit||'—')}<br><b>Dirección:</b> ${esc(r.address||'—')}<br><b>Condición frente al IVA:</b> ${esc(r.iva||'—')}</div><table class="remito-preview-table"><thead><tr><th>Cantidad</th><th>Descripción</th><th>Precio</th></tr></thead><tbody>${rows}<tr><td colspan="2" style="text-align:right"><b>TOTAL</b></td><td><b>${fmt(total)}</b></td></tr></tbody></table><div class="remito-preview-signatures"><span>Entregado por (firma y aclaración)</span><span>${r.signature?.signedAt?"✍️ Firmado por "+esc(r.signature.signerName)+" · "+esc(window.EYRRemitoSignature?.statements[r.signature.condition]||"Recibido"):"Recibido por (firma y aclaración)"}</span></div><p class="remito-preview-note">El PDF también contiene una segunda página idéntica con la leyenda DUPLICADO.</p></div><div class="form-actions"><button type="button" class="btn" data-action="close-modal">Cerrar</button><button type="button" class="btn btn-primary" data-action="pdf-remito-preview" data-id="${esc(r.id||'')}">Generar PDF ↓</button><button class="btn btn-blue" data-action="view-remito-preview" data-id="${esc(r.id||'')}">👁 Ver PDF</button><button class="btn btn-primary" data-action="share-remito-preview" data-id="${esc(r.id||'')}">↗ Enviar</button></div>`,true)}
-function newDraft(){return {visitId:'',id:null,number:db.settings.lastNumber+1,date:isoToday(),clientId:'',client:'',cuit:'',phone:'',address:'',tasks:[''],mode:'simple',simplePriceMode:'global',formalPriceMode:'global',globalPrice:0,items:[{description:'',category:'manoobra',qty:1,unit:0}],validity:db.settings.validity,advance:0,conditions:db.settings.conditions,exclusions:'',observations:'',status:'borrador'}}
-function openQuote(id,clientId,visit){closeModal();const old=db.quotes.find(q=>q.id===id);draft=old?JSON.parse(JSON.stringify(old)):newDraft();if(draft.title&&!window.EYRQuoteModern?.isModern(draft)){draft.tasks=[draft.title,...(draft.tasks||[])];delete draft.title}if(clientId)applyClient(draft,clientId);if(visit){draft.client=visit.client||draft.client;draft.address=visit.address||draft.address;if(window.EYRQuoteModern?.isModern(draft)&&draft.mode==='simple'){if(draft.simplePriceMode==='global')draft.tasks=[visit.description||'Servicio técnico'];else draft.items=[{description:visit.description||'Servicio técnico',category:'manoobra',qty:1,unit:0}];}else{draft.tasks=[visit.description||'',...(draft.tasks||[]).filter(Boolean)].filter(Boolean);if(!draft.tasks.length)draft.tasks=[''];}if(visit.clientId)applyClient(draft,visit.clientId);draft.visitId=visit.id}rememberScreen();page='editar-presupuesto';render();scrollTo(0,0)}
+function newDraft(){return {visitId:'',id:null,number:db.settings.lastNumber+1,date:isoToday(),clientId:'',client:'',cuit:'',phone:'',address:'',tasks:[''],mode:'formal',quoteEntry:'ai',simplePriceMode:'global',formalPriceMode:'global',globalPrice:0,items:[{description:'',category:'manoobra',qty:1,unit:0}],validity:db.settings.validity,advance:0,conditions:db.settings.conditions,exclusions:'',observations:'',status:'borrador'}}
+function openQuote(id,clientId,visit){closeModal();const old=db.quotes.find(q=>q.id===id);draft=old?JSON.parse(JSON.stringify(old)):newDraft();if(draft.title&&!window.EYRQuoteModern?.isModern(draft)){draft.tasks=[draft.title,...(draft.tasks||[])];delete draft.title}if(clientId)applyClient(draft,clientId);if(visit){if(!old&&draft.mode==='formal')draft.quoteAssistant={notes:visit.description||''};draft.client=visit.client||draft.client;draft.address=visit.address||draft.address;if(window.EYRQuoteModern?.isModern(draft)&&draft.mode==='simple'){if(draft.simplePriceMode==='global')draft.tasks=[visit.description||'Servicio técnico'];else draft.items=[{description:visit.description||'Servicio técnico',category:'manoobra',qty:1,unit:0}];}else{draft.tasks=[visit.description||'',...(draft.tasks||[]).filter(Boolean)].filter(Boolean);if(!draft.tasks.length)draft.tasks=[''];}if(visit.clientId)applyClient(draft,visit.clientId);draft.visitId=visit.id}rememberScreen();page='editar-presupuesto';render();scrollTo(0,0)}
 function applyClient(o,id){const c=db.clients.find(x=>x.id===id);if(c){Object.assign(o,{clientId:c.id,client:c.name,cuit:c.cuit||'',phone:c.phone||'',address:c.address||''})}}
 
 /* La identificación queda como dato estructurado del presupuesto; la foto no se guarda. */
@@ -760,7 +760,7 @@ async function generateQuoteAI(prepareOnly=false){
  const quick=window.EYRQuoteModern?.aiMode(original);
  const raw=original.quoteAssistant?.notes||'';
  if(quick&&!raw.trim()){toast('Contá qué trabajo hay que hacer.');return;}
- if(quick&&!prepareOnly&&original.formalPriceMode==='items'&&original.aiPreparedNotes===raw){if((original.items||[]).some(x=>!String(x.description||'').trim()||x.unit===''||x.unit==null)||!original.items?.length){toast('Completá el precio de cada trabajo.');return;}quotePreview(original);return;}
+ if(quick&&!prepareOnly&&original.aiPreparedNotes===raw){if(original.formalPriceMode==='items'&&((original.items||[]).some(x=>!String(x.description||'').trim()||x.unit===''||x.unit==null)||!original.items?.length)){toast('Completá el precio de cada trabajo.');return;}quotePreview(original);return;}
  if(!quick&&(String(draft.title||'').trim()||(draft.tasks||[]).some(t=>String(t||'').trim()))&&
     !confirm('La IA reemplazará el título y el alcance que ya escribiste, pero NO tocará los precios. ¿Continuar?'))return;
  aiQuoteBusy=true;
@@ -768,6 +768,7 @@ async function generateQuoteAI(prepareOnly=false){
   toast('Generando presupuesto con IA…');
   const proposal=await window.EYRAI.generateQuote(quick?{...original,title:'',tasks:[],items:[]}:original);
   if(draft!==original||page!=='editar-presupuesto')return;
+  grabDraft();if(quick&&original.quoteAssistant?.notes!==raw){toast('El texto cambió. Volvé a preparar el presupuesto.');return;}
   const supplied=/\b(?:provisi[oó]n|proveer|suministrar|suministro|incluye\s+(?:el\s+)?equipo|vendemos|venta)\b/i.test(raw);
   const wording=s=>supplied?s:s.replace(/\b(?:provisi[oó]n|suministro)\s+e\s+instalaci[oó]n\b/gi,'Instalación');
   original.title=wording(proposal.title);
@@ -814,7 +815,8 @@ function handleAction(b,event){const a=b.dataset.action,id=b.dataset.id;
  if(a&&a.startsWith('ai-')&&a!=='ai-generate-quote'&&window.EYRAI?.handle(a,b))return;
  if(a==='ai-generate-quote'){generateQuoteAI();return;}
  if(a==='ai-prepare-concepts'){generateQuoteAI(true);return;}
- if(a==='quote-entry'){grabDraft();if(draft){draft.quoteEntry=b.dataset.mode;render();}return;}
+ if(a==='quote-entry'){grabDraft();if(draft){draft.quoteEntry=b.dataset.mode;if(draft.quoteEntry==='ai'&&!draft.quoteAssistant?.notes){draft.quoteAssistant={...draft.quoteAssistant,notes:[draft.title,...(draft.tasks||[])].filter(Boolean).join('; ')};}render();}return;}
+ if(a==='quote-edit-text'){closeModal();if(draft){draft.quoteEntry='manual';render();}return;}
  if(a==='formal-price-mode'){
   grabDraft();
   if(!draft||draft.mode!=='formal')return;
@@ -822,7 +824,7 @@ function handleAction(b,event){const a=b.dataset.action,id=b.dataset.id;
   if(!['global','items'].includes(target)||draft.formalPriceMode===target)return;
   if(window.EYRQuoteModern?.aiMode(draft)){
    if(target==='global'&&previous>0)draft.globalPrice=previous;
-   if(target==='items'&&draft.aiPreparedNotes)window.EYRQuoteModern.syncConcepts(draft);
+   if(target==='items'){if(draft.aiPreparedNotes)window.EYRQuoteModern.syncConcepts(draft);else if((draft.items||[]).every(x=>!String(x.description||'').trim()))draft.items=[];}
    draft.formalPriceMode=target;render();return;
   }
   if(target==='global'){
@@ -930,7 +932,7 @@ function handleAction(b,event){const a=b.dataset.action,id=b.dataset.id;
  if(a==='use-template-visit'){const f=$('#visit-form'),t=db.serviceTemplates.find(x=>x.id===f?.querySelector('#template-visit')?.value);if(!f||!t){toast('Elegí un trabajo frecuente.');return}const el=f.elements.namedItem('description');el.value=[el.value,t.description].filter(Boolean).join(' · ');return}
  if(a==='add-task'){grabDraft();draft.tasks.push('');render();$('#task-rows .task-row:last-child input')?.focus();return}
  if(a==='remove-task'){grabDraft();draft.tasks.splice(+b.dataset.index,1);if(!draft.tasks.length)draft.tasks.push('');render();return}
- if(a==='add-item'){grabDraft();draft.items.push({description:'',category:draft.mode==='simple'?'manoobra':'materiales',qty:1,unit:0});render();return}
+ if(a==='add-item'){grabDraft();draft.items.push({description:'',category:draft.mode==='simple'?'manoobra':'materiales',qty:1,unit:window.EYRQuoteModern?.aiMode(draft)?'':0});render();return}
  if(a==='remove-item'){grabDraft();draft.items.splice(+b.dataset.index,1);if(!draft.items.length)draft.items.push({description:'',category:'materiales',qty:1,unit:0});render();return}
  if(a==='quote-modernize'){
   grabDraft();if(!draft||window.EYRQuoteModern?.isModern(draft))return;
